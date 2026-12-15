@@ -13,7 +13,7 @@
 | 統治資料と未解決義務を伴う要求監査 | `semantic-guard candidate audit-requirement` | `semantic-guard-vnext-mcp` | `governed-requirement-audit/v1` 候補契約 |
 
 `semantic-guard-workflow COMMAND` と `semantic-guard-vnext COMMAND` は、各々の
-専用 CLI でもある。MCPは基幹4工具、workflow 27工具、候補3工具を別サーバーで
+専用 CLI でもある。MCPは基幹4工具、workflow 29工具、候補3工具を別サーバーで
 公開する。既存の `semantic-guard-mcp` に別契約の工具を混入させない。
 
 ```sh
@@ -35,11 +35,11 @@ Verification method、Evidence）の要求本文を受け取るが、結果の�
 これは起動失敗ではない。候補の `--fail-on never` は終了値だけを輸送成功として
 扱う明示選択であり、未解決義務や正式権限なしの状態は変更しない。
 基幹の終了値方針は[基幹の運用手引](operations.md#終了コードと監査状態)を参照する。
-各CLIは監査結果のJSONを標準出力へ、引数・入力形式の診断を標準エラーへ出す。
-引数不正の終了値は `2`。workflowの監査結果は `phase / status / findings` などの
+各CLIは監査結果のJSONを標準出力へ、引数診断を標準エラーへ出す。
+引数不正の終了値は `2`。従来のworkflow監査結果は `phase / status / findings` などの
 旧系項目を持ち、基幹と候補の `schema_version` 付き結果へ自動変換しない。
 
-workflow の監査コマンドは、`status` が `warn` や `block` でも、結果の JSON を出力できれば
+`--fail-on` を備えた workflow の監査コマンドは、`status` が `warn` や `block` でも、結果の JSON を出力できれば
 既定で終了値 `0` を返す。スクリプトや CI で監査状態を終了値へ対応付ける場合は、
 `--fail-on warn` 又は `--fail-on block` を明示する。閾値に達すると、JSON を完全な形で
 標準出力へ出した後に、基幹と同じ終了値 `3` を返す。
@@ -48,6 +48,42 @@ workflow の監査コマンドは、`status` が `warn` や `block` でも、結
 uv run --locked semantic-guard workflow finish-check \
   --file completion-evidence.txt --fail-on block
 ```
+
+## 主張と利用先を確かめる
+
+変更後も同じ根拠を使えるか、何を確かめればその判断を進められるかを調べる。根拠の追加や採否の変更は行わない。以下の検査は `semantic-guard-workflow-mcp` または `semantic-guard workflow` から呼ぶ。
+
+- [主張の検査](../skills/semantic-implementation/references/claim-scope.md)には、発言、話者、対象とその版、主張同士の依存を渡す。撤回や訂正の対象と影響を確認できる。日本語の短文を渡す場合は、読みの候補と未確認の問いを調べる。
+- [制作時の検査](../skills/semantic-implementation/references/production.md)には、判断を変える一節と、その根拠や使い先を渡す。共通の転記元、利用の記録漏れ、観測範囲の不足などを調べる。要求と設計で許す選択肢が違うか、矛盾がどこへ及ぶかは[条件の例](../skills/semantic-implementation/references/production-conditions.md)を参照する。
+
+### 準備
+
+主張の検査と、読みや構造化した資料を使う制作時の検査には、elan で導入済みの Lean 4.36.0 が要る。標準の場所は `~/.elan`。移してある場合は `ELAN_HOME` に絶対パスを指定する。CLI と MCP は Lean を自動で取得しない。ソースから実行する場合は一時領域を使う。繰り返し使うときは、同じ利用環境で次の二つのコマンドを一度実行して、ローカルの実行ファイルを作れる。
+
+```sh
+uv run --locked python -m semantic_guard_workflow.claim_scope.build
+uv run --locked python -m semantic_guard_workflow.production.build
+```
+
+通常の工程別監査と、文章から見直す箇所を選ぶ処理は、Lean がなくても使える。過去の版の実行ファイルを新しいソースの検証に流用しない。ビルドしたファイルは個人の作業環境に置き、配布物にはソースだけを収める。
+
+### 検査結果の読み方
+
+```sh
+uv run --locked semantic-guard workflow audit-claim-scope \
+  --text '窓口は混んでるけれど、隣は開いてる？'
+```
+
+`review_questions` を見る。例の中で「隣」の基準点、隣にある対象、混雑を伝えた目的が判明したかを区別する。ここから営業時間や話者の目的を補ってはいけない。
+
+計画・差分・本文の監査にある `details.production_checkpoint.state=inspect_context` は再読の目印。見直す箇所に関係する判断があれば、制作時の検査を呼ぶ。本文監査と併せる場合は `audit-artifact-membership --production-file` または `audit_artifact_membership_tool` の `production` 引数を使う。複数の話題を含む本文は、全文を照合しつつ `focus` で一節を選ぶ。同じ文が繰り返される場合は目的の位置も添える。
+
+| CLI | MCP | 標準出力の `schema_version` |
+| --- | --- | --- |
+| `audit-claim-scope` | `audit_claim_scope_tool` | `claim-scope-result/v1` |
+| `audit-production` | `audit_production_tool` | `production-result/v1` |
+
+単独の検査は標準出力に JSON 一件を返す。処理成功は `status=ok` と終了値0。入力不備は2、ファイルや計算の失敗は1。引数の誤りは標準エラーに出して2を返す。処理失敗の結果は `status=error` と `error.code` で理由を確認する。`engine_unavailable` は未検証を示す。本文に添えた検査の成否は `details.production_checkpoint` からも確認する。人の受理、資料の正しさ、利用先の網羅性は別に確認する必要がある。
 
 ## 資源と出所
 

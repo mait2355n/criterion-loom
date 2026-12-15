@@ -31,6 +31,12 @@ semantic-guard-workflow-mcp = "semantic_guard_workflow.mcp_server:main"
 semantic-guard-vnext = "semantic_guard_vnext.cli:main"
 semantic-guard-vnext-mcp = "semantic_guard_vnext.mcp_server:main"
 
+[tool.hatch.build]
+exclude = [
+  "/src/semantic_guard_workflow/production/kernel/.lake/**",
+  "/src/semantic_guard_workflow/production/kernel/.gitignore",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/semantic_guard", "src/semantic_guard_workflow", "src/semantic_guard_vnext", "src/semantic_guard_u10_broker"]
 

@@ -51,6 +51,7 @@ class PackagedContractVerifierTests(unittest.TestCase):
         self.assertIn("canonical_cli_surface", verifier._AUDIT_PROGRAM)
         for check in ("shared_wheel_namespace_isolation", "workflow_owned_resources",
                       "workflow_plan_finish_membership_cli", "candidate_owned_resources",
+                      "workflow_claim_and_production_boundaries",
                       "candidate_governance_remains_unadopted"):
             self.assertIn(check, verifier._AUDIT_PROGRAM)
         self.assertIn('"cli_commands": len(subparsers_action.choices)', verifier._AUDIT_PROGRAM)
@@ -164,6 +165,9 @@ class PackagedContractVerifierTests(unittest.TestCase):
 
     def test_missing_runtime_resource_is_rejected_even_outside_smoke_path(self) -> None:
         omitted_members = (
+            "semantic_guard_workflow/claim_scope/Discourse.lean",
+            "semantic_guard_workflow/production/kernel/Production/Evidence.lean",
+            "semantic_guard_workflow/production/kernel/lean-toolchain",
             "semantic_guard_workflow/_resources/schemas/acceptance-review-bundle.schema.json",
             "semantic_guard_workflow/_resources/tests/fixtures/plans/good.expected.json",
             "semantic_guard_vnext/validation/env-path-contracts/local-environment-adoption.schema.json",
@@ -194,6 +198,9 @@ class PackagedContractVerifierTests(unittest.TestCase):
 
     def test_added_namespace_resource_allowlist_rejects_plausible_leaks(self) -> None:
         forbidden_members = (
+            "semantic_guard_workflow/production/kernel/.lake/build/bin/checkpoint",
+            "semantic_guard_workflow/production/kernel/Unreviewed.lean",
+            "semantic_guard_workflow/claim_scope/unrelated.json",
             "semantic_guard_workflow/_resources/docs/audits/internal.md",
             "semantic_guard_workflow/_resources/docs/conventions/internal.md",
             "semantic_guard_workflow/_resources/tests/test_local.py",
@@ -237,6 +244,13 @@ class PackagedContractVerifierTests(unittest.TestCase):
                     for path in (ROOT / "src" / namespace / directory).rglob("*")
                     if path.is_file() and "__pycache__" not in path.parts
                 )
+        for package in ("claim_scope", "production/kernel"):
+            observed.update(
+                path.relative_to(ROOT / "src").as_posix()
+                for path in (ROOT / "src/semantic_guard_workflow" / package).rglob("*")
+                if path.is_file() and ".lake" not in path.parts
+                and (path.suffix == ".lean" or path.name in {"lakefile.toml", "lake-manifest.json", "lean-toolchain"})
+            )
         self.assertEqual(observed, verifier._ALLOWED_ADDITIONAL_RESOURCES)
 
     def test_sdist_rejects_repository_only_archive_and_validation_history(self) -> None:

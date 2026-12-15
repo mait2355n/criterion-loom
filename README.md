@@ -93,8 +93,27 @@ They are useful design and test material, but they are not silently promoted to
 public end-to-end features.
 
 The additional CLI routes `workflow COMMAND` and `candidate COMMAND` select separate
-contracts. Their servers are `semantic-guard-workflow-mcp` (27 tools) and
+contracts. Their servers are `semantic-guard-workflow-mcp` (29 tools) and
 `semantic-guard-vnext-mcp` (three tools); the canonical server retains its four tools.
+
+Use [claim scope](skills/semantic-implementation/references/claim-scope.md)
+to trace a withdrawal to the statement it affects. Use
+[production review](skills/semantic-implementation/references/production.md)
+when a decision depends on evidence that may have a shared origin or an unlisted
+consumer. For example, a sign copied from a website may need the same correction
+even if the work list only names the website.
+
+With Lean 4.36.0 installed through elan, try the workflow CLI from a checkout.
+
+```sh
+uv run --locked semantic-guard workflow audit-claim-scope \
+  --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
+```
+
+Inspect `decision_review.decisions` to see which proposal the withdrawal affects.
+The result is a candidate reading. The checks cannot establish the truth of
+a source, find every missing link or decide on behalf of the author. Ordinary
+workflow audits and text-only production hints do not require Lean.
 
 ## Choose an interface
 

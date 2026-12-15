@@ -1,0 +1,20 @@
+name = "production_checkpoint"
+version = "0.1.0"
+defaultTargets = ["checkpoint"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "WorkVocabulary"
+
+[[lean_lib]]
+name = "Chain"
+
+[[lean_lib]]
+name = "Production"
+
+[[lean_exe]]
+name = "checkpoint"
+root = "Main"

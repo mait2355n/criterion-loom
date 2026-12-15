@@ -240,6 +240,20 @@ jobs:
               raise SystemExit("installed direction-binding dispatch did not fail closed")
           PY
 
+      - name: Exercise the installed workflow with Lean 4.36.0
+        run: |
+          export ELAN_HOME="$RUNNER_TEMP/lean-runtime"
+          TOOLCHAIN="$ELAN_HOME/toolchains/leanprover--lean4---v4.36.0"
+          mkdir -p "$TOOLCHAIN"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --retry 3 --proto '=https' \
+            'https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst' \
+            --output lean.tar.zst
+          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | sha256sum --check --strict
+          tar --zstd -xf lean.tar.zst --strip-components=1 -C "$TOOLCHAIN"
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/semantic-guard-installed/bin/python" -B scripts/verify_lean_workflows.py
+
       - name: Recheck distribution binding immediately before upload
         env:
           EXPECTED_COMMIT: ${{ github.sha }}

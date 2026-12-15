@@ -216,8 +216,10 @@ def audit_artifact_membership_tool(
     non_exportable_context: list[str] | None = None,
     strict: bool = True,
     profile: str = "default",
+    production: dict[str, Any] | None = None,
 ) -> dict[str, object]:
-    """Audit artifact membership and context-excision readiness without editing or accepting content."""
+    """Audit membership. Optionally bind production-check/v1 evidence to this exact artifact_id and body."""
+
     result = audit_artifact_membership(
         text,
         artifact_id=artifact_id,
@@ -231,6 +233,7 @@ def audit_artifact_membership_tool(
         evaluation_context=evaluation_context,
         audit_only_context=audit_only_context,
         non_exportable_context=non_exportable_context,
+        production=production,
         strict=strict,
     )
     return apply_severity_profile(result, profile)
@@ -296,6 +299,31 @@ def conventions_catalog_tool() -> dict[str, object]:
 def evaluate_fixtures_tool(path: str = str(DEFAULT_FIXTURE_ROOT), include_passed: bool = False) -> dict[str, object]:
     """Evaluate local calibration fixtures and return structured pass/fail data."""
     return evaluate_fixture_tree(path, include_passed=include_passed)
+
+
+@mcp.tool()
+def audit_production_tool(payload: dict[str, Any]) -> dict[str, object]:
+    """Check one production-check/v1 decision, revision, reuse or handoff, never ordinary chat.
+
+    Supply context=production, phase=draft/change/decide/reuse/handoff, artifact, revision and
+    changed text or structured evidence. Compare origins, observed uses and Lean conditions.
+    Returns a pending review and a separate handoff. No truth, approval or ledger writes.
+    """
+    from semantic_guard_workflow.production import audit_production
+
+    return audit_production(payload)
+
+
+@mcp.tool()
+def audit_claim_scope_tool(payload: dict[str, Any]) -> dict[str, object]:
+    """Review one claim-scope/v1 document or {"text": "..."} for Japanese reading candidates.
+
+    Distinguishes withdrawals, corrections, uncertain targets and dependent claims.
+    No decisions, external actions, or ledger writes. Readings do not assert a world state.
+    """
+    from semantic_guard_workflow.claim_scope import audit_claim_scope
+
+    return audit_claim_scope(payload)
 
 
 @mcp.tool()

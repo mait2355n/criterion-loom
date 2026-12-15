@@ -89,8 +89,20 @@ uv run --locked --extra nlp-ja semantic-guard audit-direction-binding \
 あるが、公開 CLI / MCP から一貫して利用できる機能としては扱っていない。
 
 追加入口の `workflow COMMAND` と `candidate COMMAND` は別々の結果契約を選ぶ。
-専用サーバーは `semantic-guard-workflow-mcp`（27工具）と
+専用サーバーは `semantic-guard-workflow-mcp`（29工具）と
 `semantic-guard-vnext-mcp`（3工具）であり、基幹サーバーの4工具は保持する。
+
+誰のどの発言を取り下げたかは[主張の検査](skills/semantic-implementation/references/claim-scope.md)で確認できる。
+[制作時の検査](skills/semantic-implementation/references/production.md)では、確認票の出所が原稿と同じ場合や、作業表から転記先が抜けている場合を調べる。例えばウェブ原稿をそのまま受付に掲示するなら、原稿の訂正は掲示にも及ぶ。
+
+elan で Lean 4.36.0 を導入した環境なら、リポジトリの直下で次の例を試せる。
+
+```sh
+uv run --locked semantic-guard workflow audit-claim-scope \
+  --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
+```
+
+`decision_review.decisions` には撤回後の各案の扱いが出る。解釈は候補に留まる。原資料の真偽や利用先の網羅性は保証せず、本人の判断も代行しない。既存の監査や、文面から再読箇所を示すだけの処理は Lean なしでも使える。
 
 ## 実行面を選ぶ
 

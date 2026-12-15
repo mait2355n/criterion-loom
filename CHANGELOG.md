@@ -6,6 +6,9 @@ All notable repository and public-contract changes are recorded here. Package ve
 
 ### Integration development version: 1.2.0.dev0
 
+- Added workflow-only claim and production checks for corrections, shared evidence and unlisted uses. The workflow MCP server now offers 29 tools. Existing plan, diff and artifact audits can suggest a review without loading Lean. Artifact membership accepts an optional production check tied to the submitted text.
+- Bundled the Lean sources for both checks and added installed-wheel comparisons with Lean 4.36.0. The canonical and governed-candidate interfaces retain their existing contracts.
+
 - Added a prospective field-sample intake sidecar and schema with permission, privacy, duplicate-cluster and evaluation-binding checks. Its human-owned policy remains pending; no field collection or performance claim is made.
 - Bound CI distributions to a clean Git commit and tree, pinned workflow Actions and uv, and added Python 3.12 plus macOS/Windows packaging checks while retaining all three regression suites.
 - Added explicit workflow and governed-candidate CLI routes and separate MCP servers in one distribution. Existing canonical result schemas and four MCP tools remain distinct.
