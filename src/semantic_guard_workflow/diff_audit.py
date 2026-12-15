@@ -220,12 +220,15 @@ def audit_diff(diff: str, intent: str = "", context: str = "", strict: bool = Tr
             )
         )
 
+    from semantic_guard_workflow.production.routing import cue_for_diff
+
     return _result(
         phase="audit_diff",
         findings=findings,
         missing=sorted(set(missing)),
         score=_score_from_findings(findings),
         details={
+            **cue_for_diff(diff, input_kind),
             "changed_files": changed_files[:50],
             "changed_file_count": len(changed_files),
             "input_kind": input_kind,

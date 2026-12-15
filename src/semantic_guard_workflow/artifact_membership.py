@@ -210,6 +210,7 @@ def audit_artifact_membership(
     evaluation_context: Sequence[str] | None = None,
     audit_only_context: Sequence[str] | None = None,
     non_exportable_context: Sequence[str] | None = None,
+    production: dict | None = None,
     strict: bool = True,
 ) -> dict[str, object]:
     """Audit where artifact units belong without editing or accepting them.
@@ -626,6 +627,20 @@ def audit_artifact_membership(
         ],
         "score_semantics": "score reflects emitted finding severity only, not membership accuracy or publication readiness",
     }
+    # Reuse the normal artifact boundary. Only emit a cheap routing hint, never text or identifiers.
+    if production is not None:
+        from semantic_guard_workflow.production import for_artifact
+
+        details["production_checkpoint"] = for_artifact(
+            production, artifact_id, text, withheld=bool(non_exportable_values)
+        )
+    elif not non_exportable_values and artifact_kind.lower() in {
+        "document", "spec", "specification", "design", "requirements", "presentation", "draft",
+        "仕様書", "設計書", "要求書", "発表資料",
+    }:
+        from semantic_guard_workflow.production.routing import cue_for_body
+
+        details.update(cue_for_body(text))
     return build_result(
         phase="audit_artifact_membership",
         findings=findings,

@@ -38,9 +38,17 @@ Canonical MCP tools (unchanged):
 The schema tool exposes 25 closed contract schemas, including the prospective field-sample intake sidecar. Schema availability does not assert that every sidecar has a public end-to-end workflow. Intake processing is a direct Python API; its policy remains a pending draft and no field collection is claimed.
 
 The same installation additionally provides `semantic-guard-workflow` and
-`semantic-guard-vnext`, and their separate `-mcp` servers with 27 and three tools
+`semantic-guard-vnext`, and their separate `-mcp` servers with 29 and three tools
 respectively. Their result contracts and schema stores are independent. See the
 [integration guide](docs/local-integration.md) for selection and limits.
+
+The workflow interface includes `audit-claim-scope` and `audit-production`,
+available as `audit_claim_scope_tool` and `audit_production_tool` on
+`semantic-guard-workflow-mcp`. The distribution includes their Lean sources.
+Claim analysis and structured production evaluation use a local Lean 4.36.0
+installation or an explicitly built local executable. An unavailable engine
+leaves the check unverified. These checks leave authorship, truth and acceptance
+with the people responsible for the material.
 
 ## Public source contents
 

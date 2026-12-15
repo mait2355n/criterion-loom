@@ -83,6 +83,39 @@ _CONSOLE_ENTRYPOINTS = frozenset({
 # Deliberately fixed at this integration candidate; never inferred from the
 # wheel being checked or caller-selected metadata.
 _ALLOWED_ADDITIONAL_RESOURCES = frozenset({
+    'semantic_guard_workflow/claim_scope/Discourse.lean',
+    'semantic_guard_workflow/claim_scope/Impact.lean',
+    'semantic_guard_workflow/claim_scope/Narrative.lean',
+    'semantic_guard_workflow/claim_scope/Resolve.lean',
+    'semantic_guard_workflow/claim_scope/Scope.lean',
+    'semantic_guard_workflow/claim_scope/Timeline.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Analyze.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Contract.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Delta.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Draft.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Evidence.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Flow.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Independent.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Links.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Logic.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Preview.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Run.lean',
+    'semantic_guard_workflow/production/kernel/Chain/Statements.lean',
+    'semantic_guard_workflow/production/kernel/Main.lean',
+    'semantic_guard_workflow/production/kernel/Production/Closure.lean',
+    'semantic_guard_workflow/production/kernel/Production/Evidence.lean',
+    'semantic_guard_workflow/production/kernel/Production/Reading.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Claims.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Conditions.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Core.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Decisions.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Origin.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Production.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Reasoning.lean',
+    'semantic_guard_workflow/production/kernel/WorkVocabulary/Use.lean',
+    'semantic_guard_workflow/production/kernel/lake-manifest.json',
+    'semantic_guard_workflow/production/kernel/lakefile.toml',
+    'semantic_guard_workflow/production/kernel/lean-toolchain',
     'semantic_guard_vnext/constitution/semantic-guard-vnext-constitution.yaml',
     'semantic_guard_vnext/schemas/action-assurance-profile.schema.json',
     'semantic_guard_vnext/schemas/action-evidence.schema.json',
@@ -680,23 +713,26 @@ require({tool.name for tool in workflow_tools} == {
     "explore_request_tool", "llm_explore_request_tool", "llm_explore_request_start_tool",
     "llm_exploration_status_tool", "understand_target_tool", "audit_request_tool",
     "audit_decision_state_tool", "audit_artifact_membership_tool", "audit_plan_tool",
+    "audit_claim_scope_tool", "audit_production_tool",
     "audit_diff_tool", "finish_check_tool", "audit_conventions_tool", "conventions_catalog_tool",
     "evaluate_fixtures_tool", "trace_report_tool", "audit_result_schema_tool",
     "request_exploration_review_schema_tool", "rule_detector_map_tool", "doctor_tool",
     "llm_review_command_tool", "llm_review_run_tool", "llm_review_start_tool",
     "review_if_needed_start_tool", "llm_review_status_tool", "review_if_needed_tool",
     "acceptance_bundle_template_tool", "validate_acceptance_bundle_tool",
-}, "workflow MCP tool surface differs from its 27-tool contract")
+}, "workflow MCP tool surface differs from its 29-tool contract")
 require({tool.name for tool in candidate_tools} == {
     "audit_requirement_relations_vnext_tool", "shadow_compare_legacy_vnext_tool",
     "semantic_guard_vnext_schema_tool",
 }, "candidate MCP tool surface differs from its three-tool contract")
 
-def cli_payload(module, arguments, expected_status=0):
-    previous_argv = sys.argv
+def cli_payload(module, arguments, expected_status=0, stdin=None):
+    previous_argv, previous_stdin = sys.argv, sys.stdin
     stdout, stderr = io.StringIO(), io.StringIO()
     try:
         sys.argv = [module.__name__, *arguments]
+        if stdin is not None:
+            sys.stdin = io.StringIO(stdin)
         with redirect_stdout(stdout), redirect_stderr(stderr):
             try:
                 result = module.main()
@@ -704,10 +740,33 @@ def cli_payload(module, arguments, expected_status=0):
             except SystemExit as exc:
                 status = exc.code
     finally:
-        sys.argv = previous_argv
+        sys.argv, sys.stdin = previous_argv, previous_stdin
     require(status == expected_status, f"{module.__name__} {arguments[0]} exit status {status}")
     require(not stderr.getvalue(), "CLI wrote unexpected stderr: " + stderr.getvalue()[:500])
     return json.loads(stdout.getvalue())
+
+# Exercise the real dispatchers even if Lean is absent on a portability runner.
+# Reading the installed programs must not require a source checkout or a build cache.
+from semantic_guard_workflow.claim_scope import engine as claim_engine
+from semantic_guard_workflow.production import engine as production_engine
+
+require(b"def main " in claim_engine.program(), "missing bundled claim evaluator")
+lean_files = production_engine.sources()
+require(lean_files["lean-toolchain"].strip() == b"leanprover/lean4:v4.36.0"
+        and b"def main " in lean_files["Main.lean"], "wrong production program")
+conversation = {"schema_version": "production-check/v1", "context": "conversation", "phase": "draft"}
+skipped = cli_payload(workflow_cli, ["audit-production"], stdin=json.dumps(conversation))
+require(skipped["state"] == "skipped" and skipped["engine"] == "none"
+        and skipped["handoff"] is None, "workflow unexpectedly routed ordinary conversation")
+rejected_claim = cli_payload(workflow_cli, ["audit-claim-scope", "--text", ""], expected_status=2)
+require(rejected_claim["error"]["code"] == "invalid_text", "empty claim should fail before Lean")
+for name, event, expected in (
+    ("audit_production_tool", conversation, skipped),
+    ("audit_claim_scope_tool", {"text": ""}, rejected_claim),
+):
+    content, value = asyncio.run(workflow_mcp.call_tool(name, {"payload": event}))
+    require(content and value == expected and value["human_decision"] == "pending",
+            "installed workflow MCP and CLI disagree: " + name)
 
 workflow_schema = cli_payload(workflow_cli, ["audit-result-schema"])
 require(workflow_schema == json.loads(workflow_resources.resource_path("schemas", "audit-result.schema.json").read_text(encoding="utf-8")),
@@ -762,7 +821,7 @@ print(json.dumps({
         "workflow_schemas": len(workflow_schemas),
         "candidate_mcp_tools": len(candidate_tools),
         "candidate_schemas": len(candidate_schemas),
-        "workflow_cli_invocations": 4,
+        "workflow_cli_invocations": 6,
         "candidate_cli_invocations": 1,
     },
     "checks": [
@@ -785,6 +844,7 @@ print(json.dumps({
         "workflow_owned_resources",
         "workflow_plan_finish_membership_cli",
         "workflow_mcp_surface_and_schema_dispatch",
+        "workflow_claim_and_production_boundaries",
         "candidate_owned_resources",
         "candidate_governance_remains_unadopted",
         "candidate_mcp_surface_and_schema_dispatch",

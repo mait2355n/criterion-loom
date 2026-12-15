@@ -44,6 +44,8 @@ PACKAGED_CONTRACTS_COMMAND = (
     'uv run --locked python scripts/verify_packaged_contracts.py --wheel "$WHEEL" --sdist "$SDIST" '
     + BINDING_MANIFEST_OPTION
 )
+LEAN_ARCHIVE_CHECK = "echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | sha256sum --check --strict"
+LEAN_WORKFLOW_CHECK = '"$RUNNER_TEMP/semantic-guard-installed/bin/python" -B scripts/verify_lean_workflows.py'
 RECHECK_BEFORE_UPLOAD = "- name: Recheck distribution binding immediately before upload"
 ACTION_USES = {
     "actions/checkout": (
@@ -138,6 +140,9 @@ def audit_ci_contract(text: str) -> list[str]:
         "marker.unlink()",
         "scripts/distribution_binding.py create",
         "scripts/distribution_binding.py check",
+        LEAN_ARCHIVE_CHECK,
+        "tar --zstd -xf lean.tar.zst",
+        LEAN_WORKFLOW_CHECK,
         "dist/distribution-binding.json",
         "dist/SHA256SUMS",
         "wheel_filename: ${{ steps.distribution.outputs.wheel_filename }}",
@@ -153,6 +158,9 @@ def audit_ci_contract(text: str) -> list[str]:
         "scripts/distribution_binding.py create",
         "scripts/distribution_binding.py check",
         PACKAGED_CONTRACTS_COMMAND,
+        LEAN_ARCHIVE_CHECK,
+        "tar --zstd -xf lean.tar.zst",
+        LEAN_WORKFLOW_CHECK,
         RECHECK_BEFORE_UPLOAD,
         action_ref("actions/upload-artifact"),
     )
@@ -245,6 +253,19 @@ def audit_ci_contract(text: str) -> list[str]:
 
 
 class CiContractTests(unittest.TestCase):
+    def test_lean_archive_and_installed_suites_are_checked_before_upload(self) -> None:
+        text = WORKFLOW.read_text(encoding="utf-8")
+        for token in (LEAN_ARCHIVE_CHECK, LEAN_WORKFLOW_CHECK):
+            with self.subTest(token=token):
+                self.assertIn(
+                    "missing bound-distribution contract token: " + token,
+                    audit_ci_contract(text.replace(token, "true", 1)),
+                )
+        late_digest = text.replace(LEAN_ARCHIVE_CHECK, "", 1).replace(
+            LEAN_WORKFLOW_CHECK, LEAN_ARCHIVE_CHECK + "\n          " + LEAN_WORKFLOW_CHECK, 1
+        )
+        self.assertIn("the distribution must be normalized, bound, checked, then uploaded", audit_ci_contract(late_digest))
+
     def test_trust_boundary_mutations_are_detected(self) -> None:
         text = WORKFLOW.read_text(encoding="utf-8")
         step = "      - name: Check workflow rule invariance and sensitivity\n        run: uv run --locked semantic-guard workflow evaluate-metamorphic\n\n"

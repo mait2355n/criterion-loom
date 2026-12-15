@@ -17,6 +17,7 @@
 | CLI / MCP サーバーを動かす | [最短実例](../README.ja.md#最短実例) | [運用手引](operations.md) |
 | 構造化機能要求一件を監査する | [要求監査の実例](operations.md#要求関係入力契約) | [解析の流れ](operations.md#解析の流れ)と[終了コード・監査状態](operations.md#終了コードと監査状態) |
 | MCP または付属スキルからエージェントに利用させる | [実行面の選択](../README.ja.md#実行面を選ぶ) | [スキルの MCP 契約](../skills/semantic-implementation/references/mcp-contract.md)（英語）と[エージェント別の接続](local-integration.md#エージェント別の接続)と[査読の実行エージェント](local-integration.md#外部llm査読の実行エージェント) |
+| 撤回先、出所の重なり、転記先の漏れを確認する | [主張と利用先を確かめる](local-integration.md#主張と利用先を確かめる) | [主張の検査](../skills/semantic-implementation/references/claim-scope.md)・[制作時の検査](../skills/semantic-implementation/references/production.md)・[条件の比較](../skills/semantic-implementation/references/production-conditions.md)（英語） |
 | 工程別規則がどれだけ安定して適用されるかを確かめる | [規則適用の機械検査](local-integration.md#規則適用の機械検査) | [規則カタログの整合試験](../workflow_tests/test_rule_catalog_consistency.py) |
 | 方向拘束結果を解釈する | [方向拘束監査](direction-binding-audit.md) | [実装状態](implementation-status.md) |
 | 成熟度・証拠の主張を査読する | [実装状態](implementation-status.md) | [証拠・監査記録](#証拠監査記録) |

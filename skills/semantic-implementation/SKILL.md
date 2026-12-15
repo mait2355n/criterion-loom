@@ -1,6 +1,6 @@
 ---
 name: semantic-implementation
-description: Route non-trivial development work through the canonical requirement-relation and direction-binding audits or the explicitly selected workflow and governed-candidate interfaces. Preserve intent, engineering basis, uncertainty, provenance, authority ceilings, result-contract boundaries, and final human judgment. Use for design, implementation, migration, documentation, public contracts, and completion claims whose meaning could drift. Do not label workflow results as canonical v1, adopt candidate governance, or claim unrestricted natural-language coverage.
+description: Route non-trivial development work through the canonical requirement-relation and direction-binding audits or the explicitly selected workflow and governed-candidate interfaces. Preserve intent, engineering basis, uncertainty, provenance, authority ceilings, result-contract boundaries, and final human judgment. Use for design, implementation, migration, documentation, public contracts, and completion claims whose meaning could drift. Check which statements a correction affects and whether changes to a premise, source, or use alter a production decision. Do not label workflow results as canonical v1, adopt candidate governance, or claim unrestricted natural-language coverage.
 ---
 
 # Semantic Implementation
@@ -11,7 +11,7 @@ Do not approve, reject, certify, accept risk, adopt policy, or make the final hu
 
 ## Explicit integration interfaces
 
-For plan, diff, completion, convention, or artifact-membership audits, select
+For plan, diff, completion, convention, claim, production, or artifact-membership audits, select
 `semantic-guard workflow COMMAND` or connect `semantic-guard-workflow-mcp`.
 Keep the workflow result contract distinct from canonical v1. Select
 `semantic-guard candidate COMMAND` or `semantic-guard-vnext-mcp` only to inspect
@@ -21,7 +21,7 @@ When an isolated reviewer is wanted, choose its agent per call: `--backend codex
 or `--backend claude`, also available as `backend` on the MCP tools. `--backend command` runs
 an operator-supplied template and is CLI-only. Every backend is validated against the same
 schema, and the result records which `backend` answered. The CLI and the synchronous MCP
-tools run nothing without `--execute` / `execute=true`. The asynchronous `*_start_tool` MCP
+reviewer tools launch an external reviewer only with `--execute` / `execute=true`. The asynchronous `*_start_tool` MCP
 tools have no such switch and start the reviewer as soon as they are called, so calling one
 is consent to send the material to that agent.
 See [the integration guide](../../docs/local-integration.md). Existing deployed
@@ -114,6 +114,22 @@ For plans, diffs, completion evidence, conventions, reviewer material, and other
 4. Mark any unsupported analysis as unverified and never present an old heuristic result as current truth or formal acceptance.
 
 The publication-repaired archive lives at `legacy/semantic-guard-v0.1.0/` in the repository. Its runtime, schemas, and tests are unchanged by the publication repair, while its public prose is not the original byte snapshot; original 0.1.0 content is anchored by annotated tag `v0.1.0` and commit `e0a3dd39f17385b66f6361ade25eb44bed6e1ab3`. Running the archived runtime is an explicit compatibility action, not a transparent fallback. Repository preservation alone does not satisfy the trust-root requirements of v1 `shadow-compare`.
+
+### Check the decision that depends on a statement
+
+- [Trace a claim](references/claim-scope.md) when asked to inspect individual statements or when a change of speaker, wording, time, version, or withdrawal target could affect the work. Use `audit_claim_scope_tool` or `semantic-guard workflow audit-claim-scope`. Check the original words before deciding which claims and downstream uses to revisit.
+- [Review a production decision](references/production.md) when a requirement becomes binding, a choice or premise changes, a claim is reused, or a handoff relies on uncertain evidence. Use `audit_production_tool` or `semantic-guard workflow audit-production` at that point even if the user did not name the tool. Compare the source, audience, and use. Follow up on possible shared errors and missing uses. For explicit conditions and dependent tasks, see [the worked example](references/production-conditions.md).
+
+Skip these extra checks for ordinary conversation and edits that preserve meaning and use. A workflow hint to inspect the context leaves the evidence unchecked. Both checks leave human decisions and permission to act with their owners.
+
+Lean is optional for the rest of the workflow, including production hints. To run claim review or structured production evaluation from source, install Lean 4.36.0 through elan in `ELAN_HOME` (default `~/.elan`). The checks do not install it. For repeated runs on Linux or macOS, optionally build the local native caches from the repository root in the environment that runs the workflow.
+
+```sh
+uv run --locked python -m semantic_guard_workflow.claim_scope.build
+uv run --locked python -m semantic_guard_workflow.production.build
+```
+
+If the engine is unavailable, report the affected check as unverified. Do not use the archived runtime to fill the gap.
 
 ## Preserve decision ownership
 

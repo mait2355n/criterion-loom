@@ -90,6 +90,14 @@ def main(argv: Sequence[str] | None = None, *, prog: str = "semantic-guard-workf
     _add_evaluate_fixtures_command(subparsers)
     _add_evaluate_metamorphic_command(subparsers)
     _add_doctor_command(subparsers)
+    production = subparsers.add_parser(
+        "audit-production", help="Check the origins and consumers of a production decision."
+    )
+    production.add_argument("--file", help="UTF-8 production-check/v1 JSON. Omit or use - for stdin.")
+    scope = subparsers.add_parser("audit-claim-scope", help="Review source spans and changes to individual claims.")
+    scope_input = scope.add_mutually_exclusive_group()
+    scope_input.add_argument("--text", help="Japanese text to review for candidate interpretations.")
+    scope_input.add_argument("--file", help="UTF-8 claim-scope/v1 JSON. Omit or use - for stdin.")
     _add_json_command(subparsers, "trace-report")
     subparsers.add_parser("audit-result-schema")
     subparsers.add_parser("rule-detector-map")
@@ -235,6 +243,14 @@ def main(argv: Sequence[str] | None = None, *, prog: str = "semantic-guard-workf
         if result["status"] == "block":
             raise SystemExit(1)
         return
+    if args.command == "audit-production":
+        from semantic_guard_workflow.production.command import cli
+
+        return cli(args.file)
+    if args.command == "audit-claim-scope":
+        from semantic_guard_workflow.claim_scope.command import cli
+
+        return cli(args.text, args.file)
     if args.command == "trace-report":
         payload = _read_json_input(args)
         print(json.dumps(build_trace_report(payload), ensure_ascii=False, indent=2))
@@ -257,8 +273,20 @@ def main(argv: Sequence[str] | None = None, *, prog: str = "semantic-guard-workf
 
     if args.command == "audit-artifact-membership":
         text = _read_input(args)
+        production = None
+        if args.production_file is not None:
+            from semantic_guard_workflow.production.validation import MAX_BYTES, parse
+
+            try:
+                with Path(args.production_file).open("rb") as stream:
+                    production = parse(stream.read(MAX_BYTES + 1))
+                if not isinstance(production, dict):
+                    raise ValueError("expected object")
+            except (OSError, ValueError, RecursionError):
+                _fail_input("unreadable or invalid production file")
         result = audit_artifact_membership(
             text,
+            production=production,
             artifact_id=args.artifact_id or "",
             artifact_kind=args.artifact_kind or "document",
             purpose=args.purpose or "",
@@ -274,6 +302,10 @@ def main(argv: Sequence[str] | None = None, *, prog: str = "semantic-guard-workf
         )
         result = apply_severity_profile(result, args.profile)
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        if production is not None:
+            checkpoint = result["details"]["production_checkpoint"]
+            if checkpoint["status"] == "error":
+                return 1 if checkpoint["error"]["code"] == "engine_unavailable" else 2
         return _disposition_exit(result, args.fail_on)
 
     text = _read_input(args)
@@ -391,6 +423,7 @@ def _add_artifact_membership_command(
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--text", help="Final artifact text to audit.")
     source.add_argument("--file", help="Final artifact file. Reads stdin when neither --text nor --file is provided.")
+    parser.add_argument("--production-file", help="Optional production-check/v1 JSON for this exact artifact.")
     parser.add_argument("--artifact-id", help="Stable caller-declared artifact entity id.")
     parser.add_argument("--artifact-kind", default="document", help="Artifact kind label. Default: document.")
     parser.add_argument("--purpose", help="Declared artifact purpose.")
@@ -574,6 +607,13 @@ def _read_input(args: argparse.Namespace) -> str:
     if args.text is not None:
         return args.text
     try:
+        if getattr(args, "production_file", None) is not None:
+            # A production focus names code points in the original artifact. Universal
+            # newline handling would shift every offset after a CRLF.
+            if args.file is not None:
+                return Path(args.file).read_bytes().decode("utf-8")
+            if hasattr(sys.stdin, "buffer"):
+                return sys.stdin.buffer.read().decode("utf-8")
         if args.file is not None:
             return Path(args.file).read_text(encoding="utf-8")
         return sys.stdin.read()

@@ -598,12 +598,21 @@ def audit_plan(plan: str, request: str = "", context: str = "", strict: bool = T
                 )
             )
 
+    from semantic_guard_workflow.production.routing import cue_for_body
+
+    # A plan for a deliverable can bind its assumptions even before a specimen exists.
+    checkpoint = {}
+    if input_kind == "document" or re.search(
+        r"要求書|仕様書|設計書|発表資料|配布資料|納品物|presentation|specification", plan, re.I
+    ):
+        checkpoint = cue_for_body(plan)
     return _result(
         phase="audit_plan",
         findings=findings,
         missing=sorted(set(missing)),
         score=_score_from_findings(findings),
         details={
+            **checkpoint,
             "required_fields": sorted(required),
             "input_kind": input_kind,
             "planning_signals": planning_signals,
