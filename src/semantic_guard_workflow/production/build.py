@@ -40,7 +40,14 @@ def build() -> dict:
             draft.mkdir(mode=0o700)
             exe = draft / "checkpoint"
             command(
-                [BIN / "leanc", "-leanshared", "-Wl,-rpath," + lib, "-O1", "-o", exe, *objects],
+                # -leanshared disables static linkage. Lean 4.36.0 on Linux also needs
+                # an explicit runtime dependency after the objects that reference it.
+                [
+                    BIN / "leanc",
+                    "-leanshared",
+                    "-Xlinker", "-rpath", "-Xlinker", lib,
+                    "-O1", "-o", exe, *objects, "-lleanshared",
+                ],
                 folder,
                 timeout=90,
             )

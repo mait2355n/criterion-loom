@@ -36,7 +36,14 @@ def build() -> dict:
             exe = out / "claim-scope"
             lib = execute([LEAN, "--print-libdir"], p, b"", 10).decode().strip()
             execute(
-                [TOOLCHAIN / "bin/leanc", "-leanshared", "-Wl,-rpath," + lib, "-O1", "-o", exe, "Claims.c"],
+                # -leanshared disables static linkage. Lean 4.36.0 on Linux also needs
+                # an explicit runtime dependency after the objects that reference it.
+                [
+                    TOOLCHAIN / "bin/leanc",
+                    "-leanshared",
+                    "-Xlinker", "-rpath", "-Xlinker", lib,
+                    "-O1", "-o", exe, "Claims.c", "-lleanshared",
+                ],
                 p,
                 b"",
                 120,
