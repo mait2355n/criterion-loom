@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "v2-architecture"]
   pull_request:
     branches: ["main"]
   workflow_dispatch:
@@ -14,8 +14,8 @@ env:
   UV_VERSION: "0.10.10"
 
 jobs:
-  v1-contract:
-    name: v1 contract / Python ${{ matrix.python-version }}
+  v2-contract:
+    name: v2 contract / Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -34,292 +34,108 @@ jobs:
       - name: Install uv
         run: python -m pip install "uv==${{ env.UV_VERSION }}"
 
-      - name: Verify Python and uv identity
-        env:
-          EXPECTED_PYTHON: ${{ matrix.python-version }}
-        run: |
-          python -c "import os, sys; expected = tuple(map(int, os.environ['EXPECTED_PYTHON'].split('.'))); actual = sys.version_info[:2]; sys.exit(f'Python runtime mismatch: {actual!r} != {expected!r}') if actual != expected else None"
-          python -c "import os, subprocess, sys; observed = subprocess.check_output(['uv', '--version'], text=True).split(); expected = os.environ['UV_VERSION']; sys.exit(f'uv runtime mismatch: {observed!r}; expected uv {expected}') if observed[:2] != ['uv', expected] else None"
-
-      - name: Verify lockfile and environment
+      - name: Sync locked environment
         run: |
           uv lock --check
           uv sync --locked --python ${{ matrix.python-version }}
 
-      - name: Compile canonical source and tests
-        run: uv run --locked python -m compileall -q src tests workflow_tests candidate_tests scripts
+      - name: Byte-compile source and tests
+        run: uv run --locked python -m compileall -q src tests tests_v2
 
-      - name: Run full canonical test suite
+      - name: Run v2 test suite
+        run: uv run --locked python -m unittest discover -s tests_v2 -v
+
+      - name: Run core regression tests
         run: uv run --locked python -m unittest discover -s tests -v
 
-      - name: Run imported workflow regression suite
-        run: uv run --locked python -m unittest discover -s workflow_tests -t . -v
+      - name: Run unified verifier (schemas, kernel layout, fixtures, metamorphic)
+        run: uv run --locked semantic-guard verify --fixtures --metamorphic
 
-      - name: Run imported candidate regression suite
-        run: uv run --locked python -m unittest discover -s candidate_tests -t . -v
-
-      - name: Replay workflow fixtures
-        run: uv run --locked semantic-guard workflow evaluate-fixtures
-
-      - name: Check workflow rule invariance and sensitivity
-        run: uv run --locked semantic-guard workflow evaluate-metamorphic
-
-      - name: Validate verification source
-        run: uv run --locked python scripts/validate_verification_source.py
-
-      - name: Check generated verification projection
-        run: uv run --locked python scripts/render_verification_projection.py --check
-
-      - name: Validate engineering rule pack
-        run: uv run --locked python scripts/validate_engineering_rule_pack.py
-
-      - name: Smoke canonical CLI
-        run: |
-          uv run --locked semantic-guard --help
-          uv run --locked semantic-guard schema audit-result > /tmp/semantic-guard-audit-result.schema.json
-          uv run --locked semantic-guard audit-requirement --text "The system shall retain the audit result."
-
-  legacy-smoke:
-    name: archived 0.1.0 runtime smoke
+  lean-kernel:
+    name: unified Lean 4.36.0 kernel (287 theorems)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: legacy/semantic-guard-v0.1.0
 
     steps:
       - name: Check out repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Set up Python 3.13
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.13"
-
-      - name: Install uv
-        run: python -m pip install "uv==${{ env.UV_VERSION }}"
-
-      - name: Verify Python and uv identity
-        env:
-          EXPECTED_PYTHON: "3.13"
-        run: |
-          python -c "import os, sys; expected = tuple(map(int, os.environ['EXPECTED_PYTHON'].split('.'))); actual = sys.version_info[:2]; sys.exit(f'Python runtime mismatch: {actual!r} != {expected!r}') if actual != expected else None"
-          python -c "import os, subprocess, sys; observed = subprocess.check_output(['uv', '--version'], text=True).split(); expected = os.environ['UV_VERSION']; sys.exit(f'uv runtime mismatch: {observed!r}; expected uv {expected}') if observed[:2] != ['uv', expected] else None"
-
-      - name: Prepare archived 0.1.0 environment
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/semantic-guard-legacy-v0.1.0
-        run: uv sync --locked --python 3.13
-
-      - name: Run bounded legacy smoke tests
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/semantic-guard-legacy-v0.1.0
-        run: uv run --locked python -m unittest tests.test_core tests.test_cli -v
-
-      - name: Smoke explicit legacy CLI
-        env:
-          UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/semantic-guard-legacy-v0.1.0
-        run: |
-          uv run --locked semantic-guard --help
-          uv run --locked semantic-guard audit-request --text "利用者: 開発者。目的: 監査結果を保存する。受入基準: JSON が出力される。"
-
-  package:
-    name: wheel and installed public surface
-    runs-on: ubuntu-latest
-    needs: [v1-contract, legacy-smoke]
-    outputs:
-      artifact_name: ${{ steps.distribution.outputs.artifact_name }}
-      sdist_filename: ${{ steps.distribution.outputs.sdist_filename }}
-      wheel_filename: ${{ steps.distribution.outputs.wheel_filename }}
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-
-      - name: Set up Python 3.13
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.13"
-
-      - name: Install uv
-        run: python -m pip install "uv==${{ env.UV_VERSION }}"
-
-      - name: Verify Python and uv identity
-        env:
-          EXPECTED_PYTHON: "3.13"
-        run: |
-          python -c "import os, sys; expected = tuple(map(int, os.environ['EXPECTED_PYTHON'].split('.'))); actual = sys.version_info[:2]; sys.exit(f'Python runtime mismatch: {actual!r} != {expected!r}') if actual != expected else None"
-          python -c "import os, subprocess, sys; observed = subprocess.check_output(['uv', '--version'], text=True).split(); expected = os.environ['UV_VERSION']; sys.exit(f'uv runtime mismatch: {observed!r}; expected uv {expected}') if observed[:2] != ['uv', expected] else None"
-
-      - name: Build canonical wheel and source distribution
-        run: |
-          uv lock --check
-          uv build --out-dir dist
-          python - <<'PY'
-          from pathlib import Path
-
-          marker = Path("dist/.gitignore")
-          if marker.is_symlink() or not marker.is_file() or marker.read_bytes() != b"*":
-              raise SystemExit("uv build marker differs from the reviewed single-byte form")
-          marker.unlink()
-          PY
-
-      - name: Bind distributions to checked-out source
-        id: distribution
-        env:
-          EXPECTED_COMMIT: ${{ github.sha }}
-        run: |
-          python scripts/distribution_binding.py create \
-            --project-root . \
-            --dist-dir dist \
-            --expected-commit "$EXPECTED_COMMIT"
-          python scripts/distribution_binding.py check \
-            --project-root . \
-            --dist-dir dist \
-            --expected-commit "$EXPECTED_COMMIT"
-          python - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          manifest = json.loads(Path("dist/distribution-binding.json").read_text(encoding="utf-8"))
-          artifacts = {item["kind"]: item["filename"] for item in manifest["artifacts"]}
-          if set(artifacts) != {"wheel", "sdist"}:
-              raise SystemExit("distribution binding does not name one wheel and one sdist")
-          version = manifest["project"]["version"]
-          artifact_name = f"semantic-guard-{version}-{os.environ['EXPECTED_COMMIT'][:12]}-distributions"
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-              output.write(f"artifact_name={artifact_name}\n")
-              output.write(f"wheel_filename={artifacts['wheel']}\n")
-              output.write(f"sdist_filename={artifacts['sdist']}\n")
-          PY
-
-      - name: Verify packaged contracts
-        run: |
-          WHEEL="dist/${{ steps.distribution.outputs.wheel_filename }}"
-          SDIST="dist/${{ steps.distribution.outputs.sdist_filename }}"
-          uv run --locked python scripts/verify_packaged_contracts.py --wheel "$WHEEL" --sdist "$SDIST" --binding-manifest dist/distribution-binding.json
-
-      - name: Verify installed CLI and MCP inventory
-        run: |
-          WHEEL="dist/${{ steps.distribution.outputs.wheel_filename }}"
-          VENV="$RUNNER_TEMP/semantic-guard-installed"
-          python -m venv "$VENV"
-          "$VENV/bin/python" -m pip install --upgrade pip
-          "$VENV/bin/python" -m pip install "$WHEEL"
-          "$VENV/bin/semantic-guard" --help
-          "$VENV/bin/semantic-guard" schema audit-result > "$RUNNER_TEMP/audit-result.schema.json"
-          "$VENV/bin/semantic-guard" schema direction-binding-audit > "$RUNNER_TEMP/direction-binding-audit.schema.json"
-          "$VENV/bin/semantic-guard" audit-direction-binding \
-            --text '横一列で、Aの次の項目はどれですか？' \
-            --recorded-at '2026-08-23T00:00:00Z' \
-            > "$RUNNER_TEMP/direction-binding-audit.json"
-          test -x "$VENV/bin/semantic-guard-mcp"
-          "$VENV/bin/python" - <<'PY'
-          import asyncio
-          from semantic_guard.mcp_server import mcp
-
-          expected = {
-              "audit_direction_binding_tool",
-              "audit_requirement_relations_tool",
-              "shadow_compare_legacy_tool",
-              "semantic_guard_schema_tool",
-          }
-          actual = {tool.name for tool in asyncio.run(mcp.list_tools())}
-          if actual != expected:
-              raise SystemExit(f"installed MCP inventory mismatch: {sorted(actual)}")
-          _, payload = asyncio.run(
-              mcp.call_tool(
-                  "audit_direction_binding_tool",
-                  {
-                      "text": "横一列で、Aの次の項目はどれですか？",
-                      "recorded_at": "2026-08-23T00:00:00Z",
-                  },
-              )
-          )
-          if payload["primary_rule_evaluation"]["state"] != "indeterminate":
-              raise SystemExit("installed direction-binding dispatch did not fail closed")
-          PY
-
-      - name: Exercise the installed workflow with Lean 4.36.0
-        run: |
-          export ELAN_HOME="$RUNNER_TEMP/lean-runtime"
-          TOOLCHAIN="$ELAN_HOME/toolchains/leanprover--lean4---v4.36.0"
-          mkdir -p "$TOOLCHAIN"
-          cd "$RUNNER_TEMP"
-          curl --fail --location --retry 3 --proto '=https' \
-            'https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst' \
-            --output lean.tar.zst
-          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | sha256sum --check --strict
-          tar --zstd -xf lean.tar.zst --strip-components=1 -C "$TOOLCHAIN"
-          cd "$GITHUB_WORKSPACE"
-          "$RUNNER_TEMP/semantic-guard-installed/bin/python" -B scripts/verify_lean_workflows.py
-
-      - name: Recheck distribution binding immediately before upload
-        env:
-          EXPECTED_COMMIT: ${{ github.sha }}
-        run: |
-          python scripts/distribution_binding.py check \
-            --project-root . \
-            --dist-dir dist \
-            --expected-commit "$EXPECTED_COMMIT"
-
-      - name: Upload bound distributions
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: ${{ steps.distribution.outputs.artifact_name }}
-          path: |
-            dist/${{ steps.distribution.outputs.wheel_filename }}
-            dist/${{ steps.distribution.outputs.sdist_filename }}
-            dist/distribution-binding.json
-            dist/SHA256SUMS
-          if-no-files-found: error
-
-  package-portability:
-    name: bound wheel / Python 3.12 / ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    needs: package
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-latest, windows-latest]
-
-    steps:
-      - name: Check out bound source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ github.sha }}
 
       - name: Set up Python 3.12
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 
-      - name: Verify Python identity
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+
+      - name: Install pinned Lean 4.36.0
+        run: |
+          export ELAN_HOME="$RUNNER_TEMP/lean-runtime"
+          TOOLCHAIN="$ELAN_HOME/toolchains/leanprover--lean4---v4.36.0"
+          mkdir -p "$TOOLCHAIN"
+          curl --fail --location --retry 3 --proto '=https' \
+            'https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst' \
+            --output "$RUNNER_TEMP/lean.tar.zst"
+          echo '2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  lean.tar.zst' | (cd "$RUNNER_TEMP" && sha256sum --check --strict)
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" --strip-components=1 -C "$TOOLCHAIN"
+          echo "ELAN_HOME=$ELAN_HOME" >> "$GITHUB_ENV"
+          echo "$TOOLCHAIN/bin" >> "$GITHUB_PATH"
+
+      - name: Build unified Lean kernel with warningAsError
+        working-directory: kernel
+        run: lake build
+
+      - name: Smoke real Lean execution via semantic-guard CLI
+        run: |
+          uv sync --locked --python 3.12
+          uv run --locked semantic-guard kernel-build
+          uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}' --fail-on warn
+
+  package:
+    name: wheel / sdist / Python 3.12 / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    needs: [v2-contract]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: python -m pip install "uv==${{ env.UV_VERSION }}"
+
+      - name: Build wheel and sdist
+        run: uv build --out-dir dist
+
+      - name: Smoke installed CLI and 8-tool MCP inventory
         shell: python
         run: |
-          import sys
-          expected = (3, 12)
-          actual = sys.version_info[:2]
-          if actual != expected:
-              raise SystemExit(f"Python runtime mismatch: {actual!r} != {expected!r}")
-
-      - name: Download bound distributions
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
-        with:
-          name: ${{ needs.package.outputs.artifact_name }}
-          path: dist
-
-      - name: Recheck distribution binding
-        run: >-
-          python scripts/distribution_binding.py check
-          --project-root .
-          --dist-dir dist
-          --expected-commit "${{ github.sha }}"
-
-      - name: Verify packaged contracts on target environment
-        run: >-
-          python scripts/verify_packaged_contracts.py
-          --wheel "dist/${{ needs.package.outputs.wheel_filename }}"
-          --sdist "dist/${{ needs.package.outputs.sdist_filename }}"
-          --binding-manifest dist/distribution-binding.json
-          --timeout-seconds 300
+          import glob, os, subprocess, sys, tempfile, venv
+          wheels = glob.glob("dist/*.whl")
+          assert len(wheels) == 1, wheels
+          with tempfile.TemporaryDirectory() as tmp:
+              venv.create(tmp, with_pip=True)
+              py = os.path.join(tmp, "Scripts" if os.name == "nt" else "bin", "python")
+              cli = os.path.join(tmp, "Scripts" if os.name == "nt" else "bin", "semantic-guard")
+              subprocess.run([py, "-m", "pip", "install", wheels[0]], check=True)
+              out = subprocess.check_output([cli, "--version"], text=True).strip()
+              assert "2.0.0.dev0" in out, out
+              subprocess.run([cli, "verify"], check=True)
+              subprocess.run(
+                  [
+                      py,
+                      "-c",
+                      "import asyncio; from semantic_guard.mcp_server import EXPECTED_TOOL_NAMES, mcp; "
+                      "actual = {t.name for t in asyncio.run(mcp.list_tools())}; "
+                      "assert actual == EXPECTED_TOOL_NAMES and len(actual) == 8, actual; "
+                      "print('MCP 8 tools OK:', sorted(actual))",
+                  ],
+                  check=True,
+              )

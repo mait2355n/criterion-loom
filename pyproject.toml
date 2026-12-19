@@ -1,7 +1,7 @@
 [project]
 name = "semantic-guard"
-version = "1.2.0.dev0"
-description = "Criterion Loom audit kernel with explicit workflow and governed-candidate interfaces."
+version = "2.0.0.dev0"
+description = "Criterion Loom v2: unified epistemic audit engine, execution receipts, Japanese direction binding, and Lean 4 formal kernel."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -10,7 +10,6 @@ requires-python = ">=3.11"
 dependencies = [
   "jsonschema[format]>=4.26,<5",
   "mcp>=1.14,<2",
-  "cryptography>=49,<50",
 ]
 
 [project.optional-dependencies]
@@ -26,40 +25,35 @@ nlp-ja-dependency = [
 [project.scripts]
 semantic-guard = "semantic_guard.cli:main"
 semantic-guard-mcp = "semantic_guard.mcp_server:main"
-semantic-guard-workflow = "semantic_guard_workflow.cli:main"
-semantic-guard-workflow-mcp = "semantic_guard_workflow.mcp_server:main"
-semantic-guard-vnext = "semantic_guard_vnext.cli:main"
-semantic-guard-vnext-mcp = "semantic_guard_vnext.mcp_server:main"
 
 [tool.hatch.build]
 exclude = [
-  "/src/semantic_guard_workflow/production/kernel/.lake/**",
-  "/src/semantic_guard_workflow/production/kernel/.gitignore",
+  "/kernel/.lake/**",
+  "/kernel/.gitignore",
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/semantic_guard", "src/semantic_guard_workflow", "src/semantic_guard_vnext", "src/semantic_guard_u10_broker"]
+packages = ["src/semantic_guard", "src/semantic_guard_workflow"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"constitution" = "semantic_guard/constitution"
-"schemas" = "semantic_guard/schemas"
-"validation/lifecycle-profile-registry.candidate.json" = "semantic_guard/validation/lifecycle-profile-registry.candidate.json"
-"validation/engineering-rule-pack.candidate.json" = "semantic_guard/validation/engineering-rule-pack.candidate.json"
-"validation/engineering-rule-pack.schema.json" = "semantic_guard/validation/engineering-rule-pack.schema.json"
+"schemas/v2" = "semantic_guard/schemas/v2"
+"schemas/direction-binding-audit.schema.json" = "semantic_guard/schemas/direction-binding-audit.schema.json"
+"schemas/llm-candidate-input.schema.json" = "semantic_guard/schemas/llm-candidate-input.schema.json"
+"schemas/common.schema.json" = "semantic_guard/schemas/common.schema.json"
+"kernel" = "semantic_guard/kernel"
 
 [tool.hatch.build.targets.sdist]
 include = [
   "/src/semantic_guard",
   "/src/semantic_guard_workflow",
-  "/src/semantic_guard_vnext",
-  "/src/semantic_guard_u10_broker",
-  "/schemas",
-  "/constitution",
-  "/validation/lifecycle-profile-registry.candidate.json",
-  "/validation/engineering-rule-pack.candidate.json",
-  "/validation/engineering-rule-pack.schema.json",
+  "/kernel",
+  "/schemas/v2",
+  "/schemas/direction-binding-audit.schema.json",
+  "/schemas/llm-candidate-input.schema.json",
+  "/schemas/common.schema.json",
   "/pyproject.toml",
   "/README.md",
+  "/README.ja.md",
   "/LICENSE",
 ]
 

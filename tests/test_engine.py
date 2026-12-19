@@ -20,10 +20,6 @@ from semantic_guard.providers import (
 )
 from semantic_guard.reassessment import REQUIRED_CAPABILITIES, policy_scope
 from semantic_guard.public_contract import public_audit_payload
-from semantic_guard.assurance_graph import (
-    public_assurance_claim_v1,
-    validate_assurance_claim_v1,
-)
 
 
 COMPLETE = """Purpose: 検索APIが検索結果を p95 500ms以内で返す
@@ -420,12 +416,6 @@ class EngineTests(unittest.TestCase):
                 qualified,
                 recorded_at="2026-07-16T00:00:00Z",
             )
-        validate_assurance_claim_v1(
-            public_assurance_claim_v1(
-                qualified,
-                recorded_at="2026-07-16T00:00:00Z",
-            )
-        )
 
     def test_shadow_reassessment_cannot_change_result(self) -> None:
         text = COMPLETE.replace(

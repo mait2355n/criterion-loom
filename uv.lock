@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.14' and sys_platform == 'win32'",
@@ -1397,10 +1397,9 @@ wheels = [
 
 [[package]]
 name = "semantic-guard"
-version = "1.2.0.dev0"
+version = "2.0.0.dev0"
 source = { editable = "." }
 dependencies = [
-    { name = "cryptography" },
     { name = "jsonschema", extra = ["format"] },
     { name = "mcp" },
 ]
@@ -1417,7 +1416,6 @@ nlp-ja-dependency = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cryptography", specifier = ">=49,<50" },
     { name = "ginza", marker = "extra == 'nlp-ja-dependency'", specifier = ">=5.2,<6" },
     { name = "ja-ginza", marker = "extra == 'nlp-ja-dependency'", specifier = ">=5.2,<6" },
     { name = "jsonschema", extras = ["format"], specifier = ">=4.26,<5" },

@@ -18,7 +18,7 @@ from semantic_guard.strict_schema import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMESPACES = ("semantic_guard", "semantic_guard_workflow", "semantic_guard_vnext", "semantic_guard_u10_broker")
+NAMESPACES = ("semantic_guard", "semantic_guard_workflow")
 
 
 def _patterns(node: object):
