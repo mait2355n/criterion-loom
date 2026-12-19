@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from semantic_guard import (
+from semantic_guard.aggregation import aggregate_audit_result
+from semantic_guard.models import (
     AuditExecution,
     Challenge,
     Coverage,
@@ -16,7 +17,6 @@ from semantic_guard import (
     StageAuthority,
     AuditResult,
     Workflow,
-    aggregate_audit_result,
 )
 
 

@@ -1,0 +1,26 @@
+name = "semantic_guard_kernel"
+version = "2.0.0"
+defaultTargets = ["semantic-guard-kernel"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "ClaimScope"
+
+[[lean_lib]]
+name = "WorkVocabulary"
+
+[[lean_lib]]
+name = "Chain"
+
+[[lean_lib]]
+name = "Production"
+
+[[lean_lib]]
+name = "Epistemic"
+
+[[lean_exe]]
+name = "semantic-guard-kernel"
+root = "Main"

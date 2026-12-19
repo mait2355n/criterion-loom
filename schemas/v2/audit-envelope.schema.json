@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://criterion-loom.local/schemas/v2/audit-envelope.schema.json",
+  "title": "Criterion Loom Unified Audit Envelope v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "audit_id",
+    "audit_kind",
+    "recorded_at",
+    "subject",
+    "obligations",
+    "evidence",
+    "findings",
+    "unknowns",
+    "human_decisions_required",
+    "governance",
+    "disposition",
+    "acceptance",
+    "limitations",
+    "envelope_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "semantic-guard-audit/v2"
+    },
+    "audit_id": {
+      "$ref": "#/$defs/stableId"
+    },
+    "audit_kind": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9._-]{0,127}$"
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject_id", "subject_kind", "digest"],
+      "properties": {
+        "subject_id": { "$ref": "#/$defs/stableId" },
+        "subject_kind": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "digest": { "$ref": "#/$defs/contentDigest" },
+        "label": { "type": "string", "maxLength": 1024 },
+        "git_commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "obligations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "obligation_id",
+          "description",
+          "state",
+          "finality",
+          "required_min_tier",
+          "blocking",
+          "supporting_evidence_ids",
+          "contradicting_evidence_ids",
+          "reason"
+        ],
+        "properties": {
+          "obligation_id": { "$ref": "#/$defs/stableId" },
+          "description": { "type": "string", "minLength": 1 },
+          "state": {
+            "enum": [
+              "satisfied",
+              "refuted",
+              "unproved",
+              "conflict",
+              "not_applicable",
+              "invalid"
+            ]
+          },
+          "finality": {
+            "enum": ["provisional", "terminal", "invalid"]
+          },
+          "required_min_tier": { "$ref": "#/$defs/evidenceTier" },
+          "blocking": { "type": "boolean" },
+          "supporting_evidence_ids": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/stableId" }
+          },
+          "contradicting_evidence_ids": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/stableId" }
+          },
+          "reason": { "type": "string" },
+          "rule_id": { "$ref": "#/$defs/stableId" }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evidence_id", "tier", "summary", "source_ref"],
+        "properties": {
+          "evidence_id": { "$ref": "#/$defs/stableId" },
+          "tier": { "$ref": "#/$defs/evidenceTier" },
+          "summary": { "type": "string", "minLength": 1 },
+          "source_ref": { "type": "string", "minLength": 1 },
+          "digest": { "$ref": "#/$defs/contentDigest" },
+          "span": { "$ref": "#/$defs/sourceSpan" },
+          "metadata": { "type": "object" }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_id",
+          "rule_id",
+          "severity",
+          "category",
+          "message",
+          "suggested_fix",
+          "spans",
+          "evidence_ids",
+          "non_application_conditions",
+          "needs_human_decision"
+        ],
+        "properties": {
+          "finding_id": { "$ref": "#/$defs/stableId" },
+          "rule_id": { "$ref": "#/$defs/stableId" },
+          "severity": { "enum": ["info", "minor", "major", "blocker"] },
+          "category": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "message": { "type": "string", "minLength": 1 },
+          "suggested_fix": { "type": "string" },
+          "spans": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/sourceSpan" }
+          },
+          "evidence_ids": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/stableId" }
+          },
+          "non_application_conditions": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "needs_human_decision": { "type": "boolean" }
+        }
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "unknown_id",
+          "question",
+          "reason",
+          "blocking",
+          "owner",
+          "related_obligation_ids"
+        ],
+        "properties": {
+          "unknown_id": { "$ref": "#/$defs/stableId" },
+          "question": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string" },
+          "blocking": { "type": "boolean" },
+          "owner": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "related_obligation_ids": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/stableId" }
+          }
+        }
+      }
+    },
+    "human_decisions_required": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision_id", "prompt", "options", "reason", "blocking"],
+        "properties": {
+          "decision_id": { "$ref": "#/$defs/stableId" },
+          "prompt": { "type": "string", "minLength": 1 },
+          "options": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "reason": { "type": "string" },
+          "blocking": { "type": "boolean" }
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "formal_authority",
+        "policy_adoption_state",
+        "unresolved_governance_ids",
+        "invalidated_targets"
+      ],
+      "properties": {
+        "formal_authority": { "enum": ["none", "bounded_local"] },
+        "policy_adoption_state": {
+          "enum": ["candidate_only", "pending_human_adoption", "adopted"]
+        },
+        "unresolved_governance_ids": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/stableId" }
+        },
+        "invalidated_targets": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "disposition": {
+      "enum": ["pass", "warn", "block"]
+    },
+    "acceptance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "owner", "note"],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "accepted",
+            "revision_requested",
+            "deferred",
+            "rejected"
+          ]
+        },
+        "owner": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string" }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "envelope_digest": {
+      "$ref": "#/$defs/contentDigest"
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,255}$"
+    },
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "contentDigest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "value"],
+      "properties": {
+        "algorithm": { "const": "sha256" },
+        "value": { "$ref": "#/$defs/sha256Hex" }
+      }
+    },
+    "evidenceTier": {
+      "enum": [
+        "observed_tool",
+        "observed_git",
+        "formal_lean",
+        "structured_doc",
+        "nlp_signal",
+        "llm_candidate",
+        "self_report"
+      ]
+    },
+    "sourceSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end", "excerpt"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 },
+        "excerpt": { "type": "string" },
+        "source_id": { "$ref": "#/$defs/stableId" }
+      }
+    }
+  }
+}
