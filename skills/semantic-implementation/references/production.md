@@ -7,13 +7,13 @@ changes its use. Skip ordinary conversation, purely visual reuse and edits with 
 same meaning and use. Avoid repeating a completed check on the same evidence,
 revision and use.
 
-Use `audit_production_tool` on `semantic-guard-workflow-mcp` with one input object
+Use `audit_claims` with `kind="production"` on `semantic-guard-mcp` with one input object
 as `payload`. For the CLI, save either example below as `event.json` and run from
 the repository root. Use `--file -` for standard input. Structured checks use
 [local Lean 4.36.0](../SKILL.md).
 
 ```sh
-uv run --locked semantic-guard workflow audit-production --file event.json
+uv run --locked semantic-guard claims --kind production --file event.json
 ```
 
 ## Compare a revision
@@ -128,32 +128,18 @@ appears in these data. Check coverage before ruling it out.
 
 ## Attach evidence to an artifact
 
-Plan, prose diff and artifact audits can return
-`details.production_checkpoint.state=inspect_context`. This hint only identifies
-material to reread. When the handoff depends on a production check, supply the
-input via `production` on `audit_artifact_membership_tool` or `--production-file`
-on the CLI. For example, for a program saved as `program.md` use the second input.
+Plan, prose diff and artifact audits can highlight material that warrants rereading. When the handoff depends on a production check, run `audit_claims(kind="production", payload=...)` on `semantic-guard-mcp` (or `semantic-guard claims --kind production --file program.json`) alongside `audit_spec(mode="artifact_membership", ...)` on the exact candidate body.
 
 ```sh
-uv run --locked semantic-guard workflow audit-artifact-membership \
-  --file program.md --artifact-id program --production-file program.json \
-  --purpose "Report venue capacity" --audience "Visitors" \
-  --intended-use "Plan attendance"
+uv run --locked semantic-guard spec --mode artifact_membership --file program.md
+uv run --locked semantic-guard claims --kind production --file program.json
 ```
 
-Use the exact candidate body. The attachment defaults to `production-check/v1`,
-`context=production`, `phase=handoff`, the supplied artifact ID and the body as
-`after`. Provide a revision. Omit `artifact` and `after` or match them exactly.
-Do not attach evidence for withheld context. Inspect the nested
-`details.production_checkpoint.status` separately from the membership audit.
-A mismatched body or ID, or withheld context, produces a nested error.
-Recheck after changing the body.
+Keep the exact candidate body intact and verify `artifact` matches when reviewing a handoff. Re-run both checks after any edit to the body.
 
 ## Read the result
 
-The standalone CLI takes one UTF-8 JSON object up to 1 MiB and writes a
-`production-result/v1` object to stdout. Exit 0 means `status=ok`. Check
-`trigger.run`, `engine` and `state` separately.
+The unified CLI wraps the `production-result/v1` kernel output inside a sealed `semantic-guard-audit/v2` envelope on stdout. Without Lean 4.36.0, structured checks fail closed (`unproved` / `disposition="warn"`). Check `disposition`, `obligations`, `findings`, and the nested kernel `state` separately:
 
 | State | Next step |
 | --- | --- |
@@ -162,13 +148,8 @@ The standalone CLI takes one UTF-8 JSON object up to 1 MiB and writes a
 | `review` | Inspect each finding's `evidence`, affected uses in `review`, and `next_action`. |
 | `checked` | Report the scope checked and remaining unknowns. |
 
-Invalid input exits 2. File or engine failures exit 1. Read `status=error` and
-`error.code`. Argument errors use stderr and exit 2.
+Invalid input exits `2`, runtime failures exit `1`, and `--fail-on warn|block` exits `3` after emitting JSON when the threshold is met.
 
 Resolve what the source can establish. If evidence conflicts, pause affected
 decisions and their dependents, continue independent work and show the competing
-passages to the decision owner. Where private project records are authorized,
-retain remaining concerns with the `production-observation/v1` handoff, separate
-from the public body. Its checksum helps detect changed data. It cannot authenticate
-the sender. The audit writes no record, proves neither truth nor completeness,
-and keeps `human_decision=pending`.
+passages to the decision owner. Always keep `acceptance.status="pending"`. The audit writes no decision record and proves neither truth nor completeness.

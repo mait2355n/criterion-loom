@@ -4,6 +4,8 @@ Single stdio MCP server exposing **exactly 8 tools**. All audit tools return sea
 
 ## Client Registration
 
+### Claude Code / Generic MCP JSON
+
 ```json
 {
   "mcpServers": {
@@ -15,6 +17,22 @@ Single stdio MCP server exposing **exactly 8 tools**. All audit tools return sea
   }
 }
 ```
+
+### Codex (`~/.codex/config.toml` or `<project>/.codex/config.toml`)
+
+```toml
+[mcp_servers.semantic_guard]
+command = "uv"
+args = ["--directory", "/absolute/path/to/criterion-loom", "run", "--locked", "semantic-guard-mcp"]
+required = false
+
+# Optional: allow audit_change repo_root and independent_review working_directory
+# outside the MCP server's own working directory.
+[mcp_servers.semantic_guard.env]
+SEMANTIC_GUARD_WORKDIR_ROOTS = "/absolute/path/to/your-project"
+```
+
+On Windows, prefer the full path to `uv.exe` when the Codex desktop runtime does not inherit the user's shell `PATH`. Copy `skills/semantic-implementation/` into `~/.codex/skills/semantic-implementation/` (global) or `<project>/.agents/skills/semantic-implementation/` (workspace).
 
 ## Tool Inventory (8 Tools)
 

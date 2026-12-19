@@ -7,13 +7,13 @@ permission to act separate. Withdrawing a statement leaves its opposite undecide
 ## Start with the words
 
 Run from the repository root with the [local Lean prerequisite](../SKILL.md).
-On `semantic-guard-workflow-mcp`, call `audit_claim_scope_tool` with a single
+On `semantic-guard-mcp`, call `audit_claims` with `kind="claim_scope"` and a single
 `payload` object such as `{"text":"提案pを採る。提案qを採る。二つ目の決定を撤回する。"}`.
 
 ```sh
-uv run --locked semantic-guard workflow audit-claim-scope \
+uv run --locked semantic-guard claims --kind claim_scope \
   --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
-uv run --locked semantic-guard workflow audit-claim-scope \
+uv run --locked semantic-guard claims --kind claim_scope \
   --text '「開いてる」は営業中の意味。「近い」は駅から五分のこと。二つ目の説明を撤回する。'
 ```
 
@@ -39,7 +39,7 @@ to check the target, time and relevant context. Empty candidates leave the issue
 ## Trace dependent claims
 
 Save this synthetic input as `claims.json` and run
-`uv run --locked semantic-guard workflow audit-claim-scope --file claims.json`.
+`uv run --locked semantic-guard claims --kind claim_scope --file claims.json`.
 Use `--file -` for standard input. For MCP, pass the object itself as `payload`.
 
 ```json
@@ -129,8 +129,9 @@ from current alternatives (“以前の案・現状未確認”). A mismatch wit
 establishes complete history, or validates the interpretation of natural language.
 Lean checks supplied positions, references and transitions within the model.
 
-The CLI accepts up to 64 KiB of UTF-8 JSON and returns one `claim-scope-result/v1`
-object on stdout. Exit 0 and `status=ok` allow unresolved claims. Invalid data exits 2,
-read or engine failures exit 1. Inspect `status=error` and `error.code` (for example
-`quote_mismatch` or `engine_unavailable`). Argument errors use stderr and exit 2.
-The check leaves `human_decision=pending` and writes no decision record.
+The CLI accepts up to 64 KiB of UTF-8 JSON and returns a sealed `semantic-guard-audit/v2`
+envelope on stdout containing the `claim_scope` kernel output. Without Lean 4.36.0 it
+fails closed (`unproved` / `disposition="warn"`). Invalid arguments or malformed JSON
+exit `2`, runtime failures exit `1`, and `--fail-on warn|block` exits `3` after emitting
+JSON when the threshold is met. The audit always keeps `acceptance.status="pending"`
+and writes no decision record.

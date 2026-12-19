@@ -1,12 +1,12 @@
 interface:
   display_name: "Semantic Implementation"
-  short_description: "Route work through bounded v1 requirement and direction audits"
-  default_prompt: "Use $semantic-implementation to audit requirement relations or independent direction binding, preserve uncertainty, and keep final human judgment explicit."
+  short_description: "Route work through Criterion Loom v2 unified audits (8 MCP tools)"
+  default_prompt: "Use $semantic-implementation to route specs, Japanese direction binding, plans, live git diffs, execution receipts, claim traces, repairs, and acceptance packets through semantic-guard-mcp (v2) while keeping acceptance pending."
 dependencies:
   tools:
     - type: "mcp"
       value: "semantic_guard"
-      description: "Local semantic-guard MCP server exposing the four current source v1 audit tools"
+      description: "Unified semantic-guard-mcp v2 server exposing 8 tools under semantic-guard-audit/v2"
       transport: "stdio"
 policy:
   allow_implicit_invocation: true

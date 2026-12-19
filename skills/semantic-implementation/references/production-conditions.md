@@ -6,9 +6,9 @@ open until its meaning is clear enough to encode. The two checks below are
 independent. Supply an empty array for the unused one.
 
 Save this complete input as `notice.json`. Run
-`uv run --locked semantic-guard workflow audit-production --file notice.json`
-or pass the object as `payload` to `audit_production_tool` on
-`semantic-guard-workflow-mcp`.
+`uv run --locked semantic-guard claims --kind production --file notice.json`
+or pass the object as `payload` with `kind="production"` to `audit_claims` on
+`semantic-guard-mcp`.
 
 ```json
 {

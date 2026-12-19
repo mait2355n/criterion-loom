@@ -2,7 +2,7 @@
 
 [English](README.md) · [移行記録と継承原則](docs/v2-migration-and-preserved-principles.md) · [Skill](skills/semantic-implementation/SKILL.md)
 
-[![CI](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml/badge.svg?branch=v2-architecture)](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml)
+[![CI](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 

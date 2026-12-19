@@ -1,8 +1,8 @@
-# v1 requirement-relation audit rubric
+# Requirement-relation audit rubric (v2)
 
 ## Purpose
 
-Use this rubric to prepare and interpret one structured functional requirement for the canonical v1 auditor. It is engineering guidance, not standards certification.
+Use this rubric to prepare and interpret one structured functional requirement inside the unified v2 contract (`semantic-guard-audit/v2`, via `audit_spec(mode="requirement_relations")` or `semantic-guard spec --mode requirement_relations`). It is engineering guidance, not standards certification.
 
 ## Requirement preparation
 
@@ -70,13 +70,13 @@ Reject or preserve as unresolved when:
 
 ## Broader lifecycle boundary
 
-The original product purpose covers requirements, plans, actions, realization methods, changes, verification, completion, and bounded action assurance. Canonical v1 requirement-relation auditing exposes only the requirement-relation vertical slice; the independent direction-binding audit is a separate additive v1 contract. For plan, diff, completion, [claim](claim-scope.md), or [production](production.md) reviews, select the separate `workflow` interface. Keep its results outside v1. Review unsupported operations manually and reserve the archive for explicit historical comparison.
+The unified v2 contract (`semantic-guard-audit/v2`) covers requirements, Japanese direction binding, plans, live `git diff` changes, execution-receipt-backed completion, [claim traces](claim-scope.md), [production checks](production.md), repair cycles, and human acceptance packets through one CLI (`semantic-guard`) and one MCP server (`semantic-guard-mcp`, 8 tools). Review unsupported operations manually and reserve Git tag `v0.1.0` for explicit historical comparison.
 
 ## Final review
 
 Report:
 
-- what the v1 audit established;
+- what the v2 audit satisfied (`satisfied`);
 - what it refuted;
 - what remains undetermined or uncovered;
 - which analyzer and rule versions were used;
