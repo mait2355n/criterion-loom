@@ -90,6 +90,9 @@ jobs:
           uv run --locked semantic-guard kernel-build
           uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}' --fail-on warn
 
+      - name: Check Japanese source alignment and replay through CLI and MCP
+        run: uv run --locked python -m unittest tests_v2.test_decision_source -v
+
   package:
     name: wheel / sdist / Python 3.12 / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
