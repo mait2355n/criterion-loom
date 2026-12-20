@@ -38,6 +38,30 @@ uv run --locked semantic-guard completion --text 'テスト成功。残余リス
   --receipt receipt.json --require-receipt --fail-on block
 ```
 
+### 方向の判定を保留した場合
+
+「横一列を『左から右へ』辿るとき、Aの次の項目はどれですか？」では、括弧の使い方によって読みが分かれる。
+CLI の `spec --mode direction_binding` と MCP の `audit_spec` は、保留理由を `unknowns[].reason` に残す。
+該当する原文は、`metadata.unknown_id` がその `unknown_id` と一致する `evidence` の項目に入る。次はその抜粋。
+
+```json
+{
+  "span": {
+    "start": 0,
+    "end": 29,
+    "excerpt": "横一列を『左から右へ』辿るとき、Aの次の項目はどれですか？"
+  },
+  "metadata": {"unknown_id": "unknown.direction.indeterminate"}
+}
+```
+
+位置は正規化前の本文の先頭を 0 とする Unicode 符号位置で、`end` は範囲に含めない。同じ文が二度出れば、別々の位置を返す。
+本文中の該当箇所を特定できない場合は、抜粋を付けない。補足だけに現れる問いや文書全体を代用しない。
+
+この保留は `warn` で、方向の有無は未確定のまま。原文は方向を確定する根拠に数えない。
+`unknowns[].owner` は `unassigned`、`human_decisions_required` は空で、解釈の仕方や次の行動は指定しない。
+監査の最終受入は引き続き `pending` となる。
+
 ### 主張と利用先を確かめる
 
 「提案pを採る。提案qを採る。二つ目の決定を撤回する。」と書かれていたら、どちらの決定が残るか。

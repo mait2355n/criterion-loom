@@ -13,7 +13,9 @@ from semantic_guard.core.normalization import (
     map_span_to_original,
     normalize_text,
 )
-from semantic_guard.direction_binding_audit import audit_direction_binding
+from semantic_guard.direction_binding_audit import (
+    _audit_direction_binding_with_locations,
+)
 from semantic_guard.providers import AnalysisProvider
 
 
@@ -60,15 +62,29 @@ def _original_span(
 
 
 def _extract_spans_from_audit(
-    raw_audit: Mapping[str, Any], text: NormalizedText, context: NormalizedText
+    raw_audit: Mapping[str, Any],
+    text: NormalizedText,
+    context: NormalizedText,
+    held_ranges: tuple[tuple[int, int], ...] = (),
 ) -> tuple[SourceSpan, ...]:
-    """Use only frames cited by the primary rule, excluding search regions and tokens."""
+    """Restore primary evidence or, for unproved operations, their source clauses."""
     evaluation = raw_audit["primary_rule_evaluation"]
-    basis = set(evaluation["basis_frame_ids"])
-    if not basis:
-        return ()
+    spans: list[SourceSpan] = []
+    if evaluation["state"] == "indeterminate":
+        for start, end in held_ranges:
+            # Exclude indentation and inter-question whitespace. Keep all
+            # characters within the clause, including invisible ones.
+            while start < end and text.normalized[start].isspace():
+                start += 1
+            while start < end and text.normalized[end - 1].isspace():
+                end -= 1
+            if start == end:
+                continue
+            left, right = map_span_to_original(text, start, end)
+            spans.append(SourceSpan(start=left, end=right, excerpt=text.original[left:right]))
+        return tuple(dict.fromkeys(spans))
 
-    spans = []
+    basis = set(evaluation["basis_frame_ids"])
     for key in ("decision_frame_summary", "direction_binding_summary"):
         for frame in raw_audit[key]["frames"]:
             if frame["frame_id"] not in basis:
@@ -107,13 +123,13 @@ def run_direction_binding_analysis(
         norm_text.normalized != text or norm_context.normalized != context
     )
 
-    raw_audit = audit_direction_binding(
+    raw_audit, held_ranges = _audit_direction_binding_with_locations(
         norm_text.normalized,
         context=norm_context.normalized,
         morphology_provider=morphology_provider,
         recorded_at=recorded_at,
     )
-    original_spans = _extract_spans_from_audit(raw_audit, norm_text, norm_context)
+    original_spans = _extract_spans_from_audit(raw_audit, norm_text, norm_context, held_ranges)
     return DirectionAnalysisResult(
         original_text=text,
         original_context=context,

@@ -8,18 +8,21 @@ grants the morphology provider assertion or acceptance authority.
 
 from __future__ import annotations
 
-from copy import deepcopy
-from datetime import datetime, timezone
-from functools import lru_cache
 import hashlib
 import json
 import re
-from typing import Any, Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
+from copy import deepcopy
+from datetime import datetime, timezone
+from functools import lru_cache
+from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker, ValidationError
+
 from semantic_guard.strict_schema import StrictDraft202012Validator
 
 from ._version import __version__
+from .decision_frame_scales import all_comparison_terms
 from .legacy_runner import validate_requirement_input_size
 from .providers import (
     AnalysisAttempt,
@@ -30,7 +33,6 @@ from .providers import (
     run_provider,
 )
 from .public_contract import load_public_schema
-from .decision_frame_scales import all_comparison_terms
 from .request_decision_frame import (
     PRECONDITION_ORDER_DIRECTION_RULE_ID,
     _candidate_is_nonbinding,
@@ -44,9 +46,10 @@ from .request_decision_frame import (
     _token_surface,
     audit_precondition_sufficiency,
 )
-from .request_direction_binding import audit_direction_binding_sufficiency
-from .request_direction_binding import direction_binding_contract_violations
-
+from .request_direction_binding import (
+    audit_direction_binding_sufficiency,
+    direction_binding_contract_violations,
+)
 
 SCHEMA_VERSION = "semantic-guard-direction-binding-audit/v1"
 PUBLIC_SLICE_ENTITY_ID = "245dad95-accf-581c-8b0a-ae1c1f557de4"
@@ -356,8 +359,10 @@ def _tail_selects_a_successor(tail: str) -> bool:
     return False
 
 
-def _unregistered_successor_selection(source_text: str, source_region_end: int) -> bool:
-    """Is a live successor selection present that neither registry evaluates?
+def _successor_selection_ranges(
+    source_text: str, source_region_end: int
+) -> Iterator[tuple[int, int]]:
+    """Locate live successor clauses without inferring a direction.
 
     Both detectors start from the same source grammar: a reference, ``の``,
     ``次`` and a selection ending, outside fenced code, quotation, examples and
@@ -395,8 +400,12 @@ def _unregistered_successor_selection(source_text: str, source_region_end: int) 
         ):
             continue
         if _tail_selects_a_successor(source_text[int(token["end"]) : end]):
-            return True
-    return False
+            # The clause boundary can be the newline joining text to context.
+            yield start, min(end, source_region_end)
+
+
+def _unregistered_successor_selection(source_text: str, source_region_end: int) -> bool:
+    return next(_successor_selection_ranges(source_text, source_region_end), None) is not None
 
 
 def _frames(summary: Mapping[str, Any]) -> list[Mapping[str, Any]]:
@@ -841,6 +850,20 @@ def audit_direction_binding(
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
     """Audit one bounded direction-open expression under the v1 sidecar contract."""
+    payload, _ = _audit_direction_binding_with_locations(
+        text, context=context, morphology_provider=morphology_provider, recorded_at=recorded_at
+    )
+    return payload
+
+
+def _audit_direction_binding_with_locations(
+    text: str,
+    *,
+    context: str,
+    morphology_provider: AnalysisProvider | None,
+    recorded_at: str | None,
+) -> tuple[dict[str, Any], tuple[tuple[int, int], ...]]:
+    """Keep locations for v2 outside the closed v1 payload and its decision basis."""
 
     source_text, context_start = _source_text(text, context)
     targets = (AnalysisSpan(0, len(source_text), "document"),) if source_text else ()
@@ -865,17 +888,12 @@ def audit_direction_binding(
         execution_status=execution_status,
         split_mode=split_mode,
     )
+    scalar_input = audit_precondition_sufficiency(ir)
+    non_scalar_input = audit_direction_binding_sufficiency(ir)
     scalar = _normalize_unsafe_source_scope(
-        _normalize_unknown_scalar_direction(
-            audit_precondition_sufficiency(ir),
-            source_text,
-        ),
-        source_text,
+        _normalize_unknown_scalar_direction(scalar_input, source_text), source_text
     )
-    non_scalar = _normalize_unsafe_source_scope(
-        audit_direction_binding_sufficiency(ir),
-        source_text,
-    )
+    non_scalar = _normalize_unsafe_source_scope(non_scalar_input, source_text)
     surface_probe = (
         _surface_probe_summaries(
             text,
@@ -894,13 +912,15 @@ def audit_direction_binding(
             surface_probe,
             diagnostics=attempt.diagnostics,
         )
+    selections = _successor_selection_ranges(source_text, len(text))
+    first_selection = next(selections, None)
     evaluation, workflow = _primary_evaluation(
         scalar,
         non_scalar,
         execution_status=execution_status,
         source_region_end=len(text),
         surface_probe=surface_probe,
-        unregistered_successor=_unregistered_successor_selection(source_text, len(text)),
+        unregistered_successor=first_selection is not None,
     )
     public_execution_status = execution_status
     execution_diagnostics: list[str] = []
@@ -958,7 +978,24 @@ def audit_direction_binding(
     }
     payload["audit_id"] = _audit_id(payload)
     validate_direction_binding_audit(payload, text=text, context=context)
-    return payload
+    if evaluation["state"] != "indeterminate":
+        return payload, ()
+
+    # A quote or unsupported qualifier can remove a frame from the audit.
+    # Keep its checked location without reinstating the interpretation.
+    ranges = []
+    for summary in (scalar_input, non_scalar_input):
+        for frame in _frames(summary):
+            span = frame["source_span"]
+            _validate_source_local_coordinates(span, source_text)
+            if span["start"] < span["end"] <= len(text):
+                ranges.append((span["start"], span["end"]))
+    # Multiple questions, missing morphology and out-of-registry operations
+    # may have no frame at all. Finish the same scan used by the audit.
+    if not ranges and first_selection is not None:
+        ranges.append(first_selection)
+        ranges.extend(selections)
+    return payload, tuple(ranges)
 
 
 @lru_cache(maxsize=1)

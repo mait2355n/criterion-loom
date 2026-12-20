@@ -200,25 +200,30 @@ def audit_direction_binding_v2(
         ob_state = ObligationState.UNPROVED
         finality = Finality.PROVISIONAL
         disposition = Disposition.WARN
+        unknown_id = "unknown.direction.indeterminate"
         unknowns.append(
             UnknownItem(
-                unknown_id="unknown.direction.indeterminate",
-                question="Does this expression require an explicit direction binding under the owner's policy?",
+                unknown_id=unknown_id,
+                question="What direction, if any, does the source specify for this operation?",
                 reason=reason_text,
                 blocking=True,
-                owner="human",
+                owner="unassigned",
                 related_obligation_ids=("ob.direction-binding.primary",),
             )
         )
-        human_decisions.append(
-            HumanDecisionItem(
-                decision_id="decision.direction.review-indeterminate",
-                prompt="Review the indeterminate direction-binding result manually.",
-                options=("confirm_direction_needed", "confirm_not_required", "defer"),
-                reason=reason_text,
-                blocking=False,
+        # A location identifies the question. It neither proves a direction
+        # nor assigns a reviewer or a next action.
+        for index, span in enumerate(analysis.original_spans):
+            evidence.append(
+                EvidenceItem(
+                    evidence_id=f"ev.direction.indeterminate.{index}",
+                    tier=EvidenceTier.STRUCTURED_DOC,
+                    summary="Original expression with an indeterminate direction",
+                    source_ref=f"input:{subject.subject_id}",
+                    span=span,
+                    metadata={"unknown_id": unknown_id},
+                )
             )
-        )
 
     obligations = (
         ObligationVerdict(

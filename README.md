@@ -70,8 +70,11 @@ name disagree, the review flags both and preserves unrelated decisions.
 See [withdrawals and source checks](skills/semantic-implementation/references/claim-scope.md)
 and [shared sources](skills/semantic-implementation/references/production.md) for CLI and MCP examples.
 
-For direction warnings, \`findings[].spans\` locates the relevant clause in the
+For a missing direction, `findings[].spans` locates the relevant clause in the
 original input. A conflict also identifies the attached direction phrases.
+For an indeterminate direction, each identifiable clause has an `evidence[].span`
+with its original text and offsets. Its `metadata.unknown_id` is
+`unknown.direction.indeterminate`. The audit leaves interpretation and follow-up open.
 Offsets count Unicode code points from zero, with an exclusive end. When
 both text and context are present, count the joining newline once.
 
