@@ -41,6 +41,7 @@ packages = ["src/semantic_guard", "src/semantic_guard_workflow", "src/_semantic_
 "schemas/llm-candidate-input.schema.json" = "semantic_guard/schemas/llm-candidate-input.schema.json"
 "schemas/common.schema.json" = "semantic_guard/schemas/common.schema.json"
 "kernel" = "semantic_guard/kernel"
+"work-vocabulary.lock.json" = "semantic_guard/work-vocabulary.lock.json"
 
 [tool.hatch.build.targets.sdist]
 include = [
@@ -48,6 +49,7 @@ include = [
   "/src/semantic_guard_workflow",
   "/src/_semantic_guard_shared",
   "/kernel",
+  "/work-vocabulary.lock.json",
   "/schemas/v2",
   "/schemas/direction-binding-audit.schema.json",
   "/schemas/llm-candidate-input.schema.json",
