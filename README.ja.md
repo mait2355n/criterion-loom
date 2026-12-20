@@ -78,6 +78,9 @@ uv run semantic-guard verify --fixtures --metamorphic
 
 [決定の撤回と原文の照合](docs/local-integration.md#主張と利用先を確かめる)と[共通の出所や転記先の漏れ](docs/local-integration.md#出所の重なりと転記先の漏れを調べる)の例で、結果を読む箇所を確認できる。接続設定とツールの一覧は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
 
+方向が未指定のときは、\`findings[].spans\` に該当する原文の範囲が入る。方向が対立するときは、相反する指定の位置も返す。
+文字位置は正規化前の Unicode 符号位置で、先頭を 0 とし、終点は含めない。本文と補足の両方を渡した場合は間の改行 1 文字も数える。
+
 ## Python の共通処理
 
 従来の `semantic_guard` と `semantic_guard_workflow` は、尺度、方向の判定、判断の前提、JSON Schema の厳密な検証に同じ実装を使う。

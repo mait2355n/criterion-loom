@@ -8,7 +8,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from semantic_guard.core.models import SourceSpan
-from semantic_guard.core.normalization import NormalizedText, map_span_to_original, normalize_text
+from semantic_guard.core.normalization import (
+    NormalizedText,
+    map_span_to_original,
+    normalize_text,
+)
 from semantic_guard.direction_binding_audit import audit_direction_binding
 from semantic_guard.providers import AnalysisProvider
 
@@ -28,64 +32,52 @@ class DirectionAnalysisResult:
     original_spans: tuple[SourceSpan, ...]
 
 
+def _original_span(
+    span: Mapping[str, Any], text: NormalizedText, context: NormalizedText
+) -> SourceSpan:
+    """Restore one directionSourceSpanV1 from the normalized joined input."""
+    start, end = span["start"], span["end"]
+    if type(start) is not int or type(end) is not int or not 0 <= start < end:
+        raise ValueError("Invalid direction evidence offsets")
+
+    region, offset = text, 0
+    if end > len(text.normalized):
+        # Normalization may change the length of either part, or remove one
+        # entirely. The joining newline is conditional in each coordinate space.
+        boundary = len(text.normalized) + int(bool(text.normalized and context.normalized))
+        start, end = start - boundary, end - boundary
+        if not 0 <= start < end <= len(context.normalized):
+            raise ValueError("Direction evidence crosses or exceeds the input regions")
+        region = context
+        offset = len(text.original) + int(bool(text.original and context.original))
+
+    # The direction contract stores at most 240 normalized characters per
+    # excerpt. Resolve by occurrence, never by searching for the same text.
+    if span["excerpt"] != region.normalized[start:end][:240]:
+        raise ValueError("Direction evidence disagrees with the normalized input")
+    left, right = map_span_to_original(region, start, end)
+    return SourceSpan(start=offset + left, end=offset + right, excerpt=region.original[left:right])
+
+
 def _extract_spans_from_audit(
-    raw_audit: Mapping[str, Any],
-    norm_text: NormalizedText,
-    norm_context: NormalizedText,
-    original_text: str,
-    original_context: str,
+    raw_audit: Mapping[str, Any], text: NormalizedText, context: NormalizedText
 ) -> tuple[SourceSpan, ...]:
-    """Collect frame/evaluation character spans and map them back to original coordinates."""
-    norm_text_len = len(norm_text.normalized)
-    sep_len = 1 if (norm_text.normalized and norm_context.normalized) else 0
-    ctx_offset = norm_text_len + sep_len
-    orig_sep_len = 1 if (original_text and original_context) else 0
-    orig_ctx_offset = len(original_text) + orig_sep_len
+    """Use only frames cited by the primary rule, excluding search regions and tokens."""
+    evaluation = raw_audit["primary_rule_evaluation"]
+    basis = set(evaluation["basis_frame_ids"])
+    if not basis:
+        return ()
 
-    seen: set[tuple[int, int, str]] = set()
-    spans: list[SourceSpan] = []
-
-    def visit(node: Any) -> None:
-        if isinstance(node, Mapping):
-            start = node.get("start")
-            end = node.get("end_exclusive")
-            if isinstance(start, int) and isinstance(end, int) and 0 <= start <= end:
-                role = str(node.get("role", ""))
-                # Ignore synthetic region envelopes covering the entire input unless frame-level
-                if role not in {"source_text", "context", "document"}:
-                    if end <= norm_text_len:
-                        os_idx, oe_idx = map_span_to_original(norm_text, start, end)
-                        excerpt = original_text[os_idx:oe_idx]
-                        key = (os_idx, oe_idx, excerpt)
-                        if key not in seen and excerpt:
-                            seen.add(key)
-                            spans.append(SourceSpan(start=os_idx, end=oe_idx, excerpt=excerpt))
-                    elif start >= ctx_offset and norm_context.normalized:
-                        cs = start - ctx_offset
-                        ce = end - ctx_offset
-                        if 0 <= cs <= ce <= len(norm_context.normalized):
-                            os_idx, oe_idx = map_span_to_original(norm_context, cs, ce)
-                            excerpt = original_context[os_idx:oe_idx]
-                            key = (orig_ctx_offset + os_idx, orig_ctx_offset + oe_idx, excerpt)
-                            if key not in seen and excerpt:
-                                seen.add(key)
-                                spans.append(
-                                    SourceSpan(
-                                        start=orig_ctx_offset + os_idx,
-                                        end=orig_ctx_offset + oe_idx,
-                                        excerpt=excerpt,
-                                    )
-                                )
-            for value in node.values():
-                visit(value)
-        elif isinstance(node, list):
-            for item in node:
-                visit(item)
-
-    for key in ("decision_frame_summary", "direction_binding_summary", "primary_rule_evaluation"):
-        if key in raw_audit:
-            visit(raw_audit[key])
-    return tuple(spans)
+    spans = []
+    for key in ("decision_frame_summary", "direction_binding_summary"):
+        for frame in raw_audit[key]["frames"]:
+            if frame["frame_id"] not in basis:
+                continue
+            spans.append(_original_span(frame["source_span"], text, context))
+            if evaluation["state"] == "conflict":
+                for evidence in frame["direction_binding"]["accepted_evidence"]:
+                    spans.append(_original_span(evidence["source_span"], text, context))
+    return tuple(dict.fromkeys(spans))
 
 
 def run_direction_binding_analysis(
@@ -121,13 +113,7 @@ def run_direction_binding_analysis(
         morphology_provider=morphology_provider,
         recorded_at=recorded_at,
     )
-    original_spans = _extract_spans_from_audit(
-        raw_audit,
-        norm_text,
-        norm_context,
-        text,
-        context,
-    )
+    original_spans = _extract_spans_from_audit(raw_audit, norm_text, norm_context)
     return DirectionAnalysisResult(
         original_text=text,
         original_context=context,

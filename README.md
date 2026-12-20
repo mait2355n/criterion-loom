@@ -70,6 +70,11 @@ name disagree, the review flags both and preserves unrelated decisions.
 See [withdrawals and source checks](skills/semantic-implementation/references/claim-scope.md)
 and [shared sources](skills/semantic-implementation/references/production.md) for CLI and MCP examples.
 
+For direction warnings, \`findings[].spans\` locates the relevant clause in the
+original input. A conflict also identifies the attached direction phrases.
+Offsets count Unicode code points from zero, with an exclusive end. When
+both text and context are present, count the joining newline once.
+
 ## Shared Python rules
 
 The existing `semantic_guard` and `semantic_guard_workflow` imports share the
