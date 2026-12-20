@@ -39,7 +39,9 @@ structure Input where
   sources : List Source
   frames : List Frame
   subjects : List String
-  through_end : Bool := true
+  -- Previous clients omit this field. Derived FromJson requires Bool
+  -- fields even when the structure constructor declares a default.
+  through_end : Option Bool
   deriving FromJson
 
 structure Slot where
@@ -505,13 +507,14 @@ def evaluate (x : Input) : Json :=
       prev.source < f.source || (prev.source == f.source && prev.start ≤ f.start)
   let checked := ordered && x.frames.all (soundSpan x.sources)
   let h := run x
-  let coverage : Coverage := if checked && x.through_end then .throughEnd else .partialHistory
+  let throughEnd := x.through_end.getD true
+  let coverage : Coverage := if checked && throughEnd then .throughEnd else .partialHistory
   let results := assessAll h coverage x.subjects
   let decisions := x.subjects.map fun name =>
     let sign := if coverage == .throughEnd then verdict h name else none
     Json.mkObj [("subject",toJson name),("sign",toJson sign)]
   Json.mkObj [("consistent",toJson checked),("decisions",toJson decisions),
-    ("assessments",toJson (results.map Assessment.json)),("through_end",toJson x.through_end),
+    ("assessments",toJson (results.map Assessment.json)),("through_end",toJson throughEnd),
     ("links",toJson h.links),("slots",toJson h.slots),("held",toJson h.holds)]
 
 def batch (items : List Input) : Json :=
