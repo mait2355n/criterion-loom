@@ -78,6 +78,11 @@ uv run semantic-guard verify --fixtures --metamorphic
 
 [決定の撤回と原文の照合](docs/local-integration.md#主張と利用先を確かめる)と[共通の出所や転記先の漏れ](docs/local-integration.md#出所の重なりと転記先の漏れを調べる)の例で、結果を読む箇所を確認できる。接続設定とツールの一覧は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
 
+## Python の共通処理
+
+従来の `semantic_guard` と `semantic_guard_workflow` は、尺度、方向の判定、判断の前提、JSON Schema の厳密な検証に同じ実装を使う。
+これらの規則は[共通部分](src/_semantic_guard_shared/)で改修する。どちらの読み込み方も同じ配布物で使える。
+
 ## 守るべき境界
 
 - `disposition="pass"` は「選択した規則が停止条件を検出しなかった」だけであり、正しさの保証や人間受理ではない。

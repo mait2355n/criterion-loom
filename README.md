@@ -70,6 +70,13 @@ name disagree, the review flags both and preserves unrelated decisions.
 See [withdrawals and source checks](skills/semantic-implementation/references/claim-scope.md)
 and [shared sources](skills/semantic-implementation/references/production.md) for CLI and MCP examples.
 
+## Shared Python rules
+
+The existing `semantic_guard` and `semantic_guard_workflow` imports share the
+same scales, direction rules, decision frames and strict JSON Schema validator.
+Maintain those rules in [the internal package](src/_semantic_guard_shared/).
+Both import paths ship in the same distribution.
+
 ## Non-Negotiable Boundaries
 
 - `disposition="pass"` is never correctness proof, security approval, or human acceptance.

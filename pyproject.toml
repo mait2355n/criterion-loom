@@ -33,7 +33,7 @@ exclude = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/semantic_guard", "src/semantic_guard_workflow"]
+packages = ["src/semantic_guard", "src/semantic_guard_workflow", "src/_semantic_guard_shared"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "schemas/v2" = "semantic_guard/schemas/v2"
@@ -46,6 +46,7 @@ packages = ["src/semantic_guard", "src/semantic_guard_workflow"]
 include = [
   "/src/semantic_guard",
   "/src/semantic_guard_workflow",
+  "/src/_semantic_guard_shared",
   "/kernel",
   "/schemas/v2",
   "/schemas/direction-binding-audit.schema.json",
