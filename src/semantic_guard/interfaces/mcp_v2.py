@@ -6,6 +6,7 @@ import os
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from pydantic import StrictBool
 
 from semantic_guard.audit import (
     AcceptancePacketError,
@@ -223,7 +224,7 @@ def independent_review(
     action: str = "plan",
     payload: dict[str, Any] | None = None,
     job_id: str = "",
-    execute: bool = False,
+    execute: StrictBool = False,
     backend: str = "codex",
     model: str = DEFAULT_CODEX_MODEL,
     timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
@@ -232,7 +233,11 @@ def independent_review(
     include_result: bool = True,
     include_prompt: bool = False,
 ) -> dict[str, Any]:
-    """Run or inspect an isolated, candidate-only LLM review (backends: 'codex' or 'claude'; 'command' is rejected from MCP)."""
+    """Preview with plan. Starting a background review requires start with execute=true.
+
+    Use status on the same server to retrieve the job. Only codex and claude
+    are supported. Review results are advisory.
+    """
     return run_independent_review(
         action=action,
         payload=payload,

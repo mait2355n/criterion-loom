@@ -55,7 +55,7 @@ semantic-guard completion --text "作業は完了した。" --require-receipt
 
 ## 更新と取り外し
 
-上の方法でインストールした場合、更新は `uv tool upgrade semantic-guard`、削除は `uv tool uninstall semantic-guard`。導入したファイルを点検したいときは `semantic-guard verify` でスキーマと Lean のファイル構成を確認できる。普段の利用に試験の実行は必要ない。
+上の方法でインストールした場合、更新は `uv tool upgrade semantic-guard`、削除は `uv tool uninstall semantic-guard`。導入したファイルを点検したいときは `semantic-guard verify` でスキーマ、Lean のファイル構成、共通語彙8件と同梱の記録との一致を確認できる。普段の利用に試験の実行は必要ない。
 
 ## 関連資料
 

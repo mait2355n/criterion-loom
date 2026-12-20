@@ -27,6 +27,7 @@ from semantic_guard.core.strict_schema import sha256_canonical
 from semantic_guard.formal import KernelError, KernelUnavailableError, run_kernel
 
 from .decision_source import SourceCheck, check_decision_sources
+from .production_contract import validate_production_input, validate_production_output
 
 
 def _compute_invalidation_closure(
@@ -53,7 +54,11 @@ def _compute_invalidation_closure(
     return sorted(visited)
 
 
-def _unavailable_envelope(
+def _kernel_failure_reason(error: KernelError) -> str:
+    return "formal_kernel_unavailable" if isinstance(error, KernelUnavailableError) else "kernel_execution_failed"
+
+
+def _kernel_failure_envelope(
     *,
     audit_kind: str,
     subject_kind: str,
@@ -63,6 +68,14 @@ def _unavailable_envelope(
     reason: str,
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
+    if reason == "kernel_execution_failed":
+        suffix = "kernel-execution-failed"
+        question = f"Check the Lean build and execution with a known {audit_kind} example, then retry this audit."
+        limitation = "Lean kernel execution failed; this audit remains unproved."
+    else:
+        suffix = "kernel-unavailable"
+        question = "Re-run with the pinned Lean 4.36.0 kernel to formally verify this check."
+        limitation = "Lean 4.36.0 kernel was unavailable; this audit fails closed as unproved."
     digest = sha256_canonical(dict(payload))
     return build_audit_envelope(
         audit_kind=audit_kind,
@@ -84,8 +97,8 @@ def _unavailable_envelope(
         ),
         unknowns=(
             UnknownItem(
-                unknown_id=f"unknown.{subject_kind}.kernel-unavailable",
-                question="Re-run with the pinned Lean 4.36.0 kernel to formally verify this check.",
+                unknown_id=f"unknown.{subject_kind}.{suffix}",
+                question=question,
                 reason=reason,
                 blocking=True,
                 owner="operator",
@@ -94,7 +107,7 @@ def _unavailable_envelope(
         ),
         disposition=Disposition.WARN,
         limitations=(
-            "Lean 4.36.0 kernel was unavailable; this audit fails closed as unproved.",
+            limitation,
             "No claim or dependency result was silently marked as satisfied.",
         ),
         recorded_at=recorded_at,
@@ -174,20 +187,16 @@ def audit_claim_scope_v2(
             elan_home=elan_home,
         )
     except KernelError as error:
+        reason = _kernel_failure_reason(error)
         if check is not None:
-            reason = (
-                "formal_kernel_unavailable"
-                if isinstance(error, KernelUnavailableError)
-                else "kernel_execution_failed"
-            )
             return _no_decision_replay(subject, check, reason, recorded_at)
-        return _unavailable_envelope(
+        return _kernel_failure_envelope(
             audit_kind="claim-scope",
             subject_kind="claim-scope",
             payload=payload,
             obligation_id="ob.claim-scope.formal-check",
             description=_CLAIM_DESCRIPTION,
-            reason="formal_kernel_unavailable",
+            reason=reason,
             recorded_at=recorded_at,
         )
 
@@ -325,6 +334,7 @@ def audit_production_v2(
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
     """Run ``production`` impact/origin check on the unified Lean 4 kernel."""
+    validate_production_input(payload)
     try:
         res = run_kernel(
             "production",
@@ -333,14 +343,15 @@ def audit_production_v2(
             cache_root=cache_root,
             elan_home=elan_home,
         )
-    except (KernelUnavailableError, KernelError):
-        return _unavailable_envelope(
+        validate_production_output(payload, res.output)
+    except KernelError as error:
+        return _kernel_failure_envelope(
             audit_kind="production",
             subject_kind="production-decision",
             payload=payload,
             obligation_id="ob.production.formal-check",
             description="Shared origins, omitted downstream uses, and undeclared dependencies must be surfaced.",
-            reason="formal_kernel_unavailable",
+            reason=_kernel_failure_reason(error),
             recorded_at=recorded_at,
         )
 
@@ -355,23 +366,17 @@ def audit_production_v2(
         metadata={"mode": res.mode, "fingerprint": res.fingerprint, "kernel_output": out},
     )
 
-    usage = out.get("usage") if isinstance(out.get("usage"), Mapping) else {}
-    missing_uses = list(usage.get("missing") or ())
-    probe_only = list(usage.get("probe_only") or ())
+    usage = out["usage"]
+    missing_uses = usage["missing"]
+    probe_only = usage["probe_only"]
     shared_checks: list[str] = []
     unknown_checks: list[str] = []
-    for claim in out.get("claims") or ():
-        if not isinstance(claim, Mapping):
-            continue
-        cid = str(claim.get("id", ""))
-        for chk in claim.get("checks") or ():
-            if not isinstance(chk, Mapping):
-                continue
-            rel = chk.get("relation")
-            if rel == "shared":
-                shared_checks.append(f"{cid}:{chk.get('id')}")
-            elif rel == "unknown":
-                unknown_checks.append(f"{cid}:{chk.get('id')}")
+    for claim in out["claims"]:
+        for check in claim["checks"]:
+            if check["relation"] == "shared":
+                shared_checks.append(f"{claim['id']}:{check['id']}")
+            elif check["relation"] == "unknown":
+                unknown_checks.append(f"{claim['id']}:{check['id']}")
 
     findings: list[AuditFinding] = []
     unknowns: list[UnknownItem] = []
@@ -425,7 +430,6 @@ def audit_production_v2(
         finality = Finality.TERMINAL
         disposition = Disposition.PASS
 
-    invalidated = [str(item) for item in (usage.get("review") or ())]
     return build_audit_envelope(
         audit_kind="production",
         subject=SubjectRef(
@@ -449,7 +453,7 @@ def audit_production_v2(
         evidence=(ev,),
         findings=findings,
         unknowns=unknowns,
-        governance=GovernanceState(invalidated_targets=tuple(invalidated)),
+        governance=GovernanceState(invalidated_targets=tuple(usage["review"])),
         disposition=disposition,
         limitations=(
             "Lean checks only declared/observed relations; unrecorded external uses remain out of scope.",

@@ -60,6 +60,15 @@ Start from a complete example. The current v2 entry points read all twelve
 top-level fields below. Use `[]` for unused lists and `null` for an unused `chain`.
 The older `production-check/v1` event needs to be mapped to these fields first.
 
+The input is checked before calling Lean. A missing field, an invalid pair or
+a malformed condition reports the field path, such as `production.parents[0]`.
+The CLI exits with code `2` and MCP returns an input error. An unresolved
+reference in a well-formed graph is still passed to Lean for review.
+
+If the kernel is unavailable, the reason is `formal_kernel_unavailable`.
+Execution failure or an incomplete response gives `kernel_execution_failed`.
+Either leaves the formal check `unproved` without formal evidence.
+
 | Fields | How to supply them |
 | --- | --- |
 | `ids`, `parents`, `roots`, `unknown` | List source IDs. Each parent pair points **from copy to source**. `["sheet","ticket"]` means the sheet copied the ticket tally. Distinguish known roots from sources whose ancestry is unknown. |

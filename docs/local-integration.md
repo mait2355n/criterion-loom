@@ -8,7 +8,9 @@
 
 Git と uv を用意し、[インストール手順](../README.ja.md#インストール)に従う。`semantic-guard` と `semantic-guard-mcp` が使えるようになる。コマンドの場所は `uv tool dir --bin` で確認できる。
 
-`semantic-guard --version` で版を表示できる。導入したスキーマや Lean の原稿を確かめたい場合は `semantic-guard verify` を実行する。全体の `ok` が `true` なら、この構成確認は成功している。Lean のコンパイルや回帰試験は行わず、外部のデータも取得しない。
+`semantic-guard --version` で版を表示できる。導入したファイルを確かめるには `semantic-guard verify` を実行する。スキーマと Lean の原稿を調べ、共通語彙8件の SHA-256 を同梱の `work-vocabulary.lock.json` と照合する。Lean のコンパイル、回帰試験、外部からの取得は行わない。
+
+全体の `ok` が `true` なら構成確認は成功。`kernel.work_vocabulary.module_count` は照合できた件数で、正常なら `8` になる。ロックファイルの欠落や原稿の不一致があれば終了コードは `1` になり、`kernel.work_vocabulary.errors` に理由が出る。照合で分かるのは手元の記録との一致まで。配布元を確かめるには別に出所を確認する。
 
 ### 追加機能
 
@@ -177,6 +179,8 @@ uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-
 原文の全体から発言を読み直し、順番、引用範囲、話者の扱い、操作、対象、採否、版、番号などを注釈と照合する。
 同じ話者が続く場合、資料をまたいだ前置きや後から付けた条件も読む。
 
+`subjects` は要約欄 `decisions` に表示する対象を選ぶ。例の `subjects` を `[]` にすると要約は空になるが、詳細欄 `assessments` には p の採用と q の撤回が残る。要約に出さない対象も原文と照合する。
+
 | 試す変更 | 結果 |
 | --- | --- |
 | 原文は「二つ目」のまま、最後の注釈の `ordinal` だけを `1` にする | `block`。`claim_scope.source_mismatch` が出る。食い違った注釈での履歴の計算は行わない。 |
@@ -226,7 +230,16 @@ uv run --locked semantic-guard claims --kind production --file skills/semantic-i
 - 日本語原文は1資料1,200文字まで。注釈形式は合計8,192文字、64資料、32件の検査までで、1件あたり発言と対象をそれぞれ128件まで指定できる。入力形式の誤りや上限超過では CLI が終了コード `2` を返す。
 
 `ob.claim-scope.formal-check` が `unproved` なら `reason` を見る。`source_check_withheld` は注釈が原文と食い違ったか、照合しきれずに計算を見送った場合。`formal_kernel_unavailable` は Lean を使えない場合、`kernel_execution_failed` は計算が失敗した場合に出る。
-`production` は入力形式の不一致でも `formal_kernel_unavailable` が出る場合がある。まず同梱例で `formal_lean` が得られるか確かめる。
+
+`production` は Lean の起動前に[入力の12項目](../skills/semantic-implementation/references/production.md#preparing-another-input)とその中身を調べる。未使用の一覧には `[]`、条件を比較しないときの `chain` には `null` を指定する。
+
+| 結果 | 次に確認すること |
+|---|---|
+| CLI が終了コード `2` を返す、または MCP が入力エラーを返す | `production.parents[0]` のように示された欄と型を確認する。添字は 0 から数える。 |
+| `formal_kernel_unavailable` | Lean の導入状況や利用可能なカーネルを確認する。 |
+| `kernel_execution_failed` | 処理が失敗したか必要な応答を得られなかった。付属例で実行環境を確認する。 |
+
+後の2つは `warn` となり、形式検査は `unproved` のまま残る。出所の共有などを示す通常の警告には `formal_lean` の根拠がある。
 終了コードだけでは検査の成否を区別できない。`--fail-on warn` を付けると、警告または停止の判定では JSON の出力後に `3` で終了する。
 
 ### 変更が及ぶ工程をたどる
@@ -261,7 +274,9 @@ semantic-guard review --action plan --file review-input.json
 
 実行する場合は、選んだ査読先の CLI を利用できる環境で、本文や付記を送ってよいことを確かめてから、上の `--action plan` を `--action run --execute` に替える。既定は `codex`。Claude を使うときは準備と実行の両方で `--backend claude` を指定する。`valid=true` なら `review` に返答がある。終了コードが `0` でも、返答が読めない場合は `execution_status` と `errors` を確認する。
 
-MCP でも `independent_review` の `action="plan"` なら送信せずに確認できる。v2 の [508af1d](https://github.com/mait2355n/criterion-loom/commit/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567) では `action="start"` に `execute=false` を渡しても査読が始まる。下見には必ず `plan` を使う。非同期で実行するときは [開始と結果の取得](../skills/semantic-implementation/references/mcp-contract.md#independent-review)に従い、同じサーバーに `job_id` を渡す。返答は `authority="candidate_only"` の助言として扱う。
+MCP の `independent_review` では、下見に `action="plan"` を使う。非同期で実行するときは `action="start"` と `execute=true` を一緒に渡す。以前の呼び出しで `start` だけを指定していた場合は、送信してよい依頼だけに `execute` を加える。
+
+`execute` を省くか `false` にすると、`state="input_error"`、`job_id=null` が返り、ジョブは作成されない。値には JSON の真偽値を使う。起動したら[同じサーバーから結果を取得する](../skills/semantic-implementation/references/mcp-contract.md#independent-review)。返答は `authority="candidate_only"` の助言として扱う。
 
 ## 3. エージェント別の MCP・Skill 接続
 

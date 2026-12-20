@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 dependencies = [
   "jsonschema[format]>=4.26,<5",
   "mcp>=1.14,<2",
+  "pydantic>=2,<3",
 ]
 
 [project.optional-dependencies]

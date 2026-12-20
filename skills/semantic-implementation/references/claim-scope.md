@@ -109,8 +109,9 @@ the decision, so a partial list of frames also fails the comparison.
   within that source, excluding `stop`. Copy the slice to `exact`. Whitespace at the
   edges and a final Japanese full stop may be trimmed if the offsets agree.
   A question mark, a negation and attribution remain significant.
-- `subjects` selects the decisions reported. All frames still take part in the
-  comparison and the detailed assessments. Ordinals count judgments, including
+- `subjects` selects the summary rows in `decisions`. With `subjects: []`,
+  the summary is empty. The source comparison still covers all frames and
+  `assessments` retains the detailed outcomes. Ordinals count judgments, including
   fresh holds, from one. `basis` counts frames from zero.
   Retired decisions retain their numbers. Distinguish occurrences and versions
   even when the remaining position on a subject is unchanged.

@@ -10,7 +10,7 @@ semantic-guard --help
 semantic-guard verify
 ```
 
-If the command is missing after a uv tool installation, compare `uv tool list` and `uv tool dir --bin` with the executable in your client settings. Restart the client after changing the path. A successful `verify` reports `ok: true` for the packaged schemas and Lean sources. It requires no extra checkout.
+If the command is missing after a uv tool installation, compare `uv tool list` and `uv tool dir --bin` with the executable in your client settings. Restart the client after changing the path. A successful `verify` reports `ok: true`. If `kernel.work_vocabulary.ok` is false, check `kernel.work_vocabulary.errors` for missing or changed files. Reinstall the complete package from a trusted source. The check works offline.
 
 ## Find the right example
 

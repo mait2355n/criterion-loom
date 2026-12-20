@@ -65,8 +65,8 @@ Call `independent_review` with these arguments to preview a plan review. The sam
 Read `prompt` and `command`. A preview returns `executed=false`, `execution_status="dry_run"` and `valid=false` because there is no reply yet. Treat the prompt as potentially sensitive. Only send it to a configured backend once sharing the contents is permitted.
 
 - To wait for the reply in the same call, set `action="run"` and `execute=true` on the request. Check `valid` before reading `review`. With `execute=false`, `run` only previews the request.
-- **Use `plan` for a preview.** In [the v2 build at 508af1d](https://github.com/mait2355n/criterion-loom/blob/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567/src/semantic_guard/review/isolated.py), `start` launches a job even when `execute` is omitted or false.
-- For background execution, set `action="start"` and `execute=true` on the same request. Keep the returned `job_id`. If it is null, check `state` and `errors`.
+- Use `action="plan"` for a preview. On older versions, `start` could launch a job even with `execute=false`.
+- For background execution, set `action="start"` and `execute=true` on the same request. Use a JSON boolean. Clients that used to omit `execute` must add it for approved requests. If omitted or false, the server returns `state="input_error"` and `job_id=null` before starting a job. Otherwise keep the returned `job_id` or check `errors` if no job was admitted.
 - Call `independent_review` again on the **same server process** with the following arguments. Substitute the returned ID. Job state is kept in memory.
 
 ```json
@@ -121,12 +121,14 @@ in `obligations`. The Python fallback can list all three while that obligation i
    completed `claim_scope` or `production` replay, find `tier="formal_lean"` in `evidence`
    and read that item's `metadata.kernel_output`. A `warn` with formal evidence
    can be the expected result of a check, as in the shared tally example.
-3. If `obligations` instead reports `unproved` with `reason="formal_kernel_unavailable"`,
-   run `uv run --locked semantic-guard kernel-build` with Lean 4.36.0 and try a
-   supplied example. A kernel execution error can produce the same reason as an
-   unavailable toolchain. If the example works, compare the fields and types of
-   your input with the example. For decision inputs, `kernel_execution_failed`
-   identifies an execution failure after source comparison.
+3. For `production`, the CLI returns exit code `2` and MCP reports an input
+   error for malformed fields before calling Lean. Follow the path in the
+   diagnostic, for example `production.parents[0]`. For `production` and
+   `claim_scope`, an unavailable kernel gives `formal_kernel_unavailable`.
+   An execution failure gives `kernel_execution_failed`. Both leave the
+   formal check `unproved`. Check the installed Lean 4.36.0 toolchain and
+   try a supplied example. An incomplete production response also counts as
+   an execution failure.
 4. Check `disposition` and the detailed result even on exit `0`. The default
    `--fail-on never` leaves the exit status at zero for a returned warning.
    Human acceptance stays pending.

@@ -1402,6 +1402,7 @@ source = { editable = "." }
 dependencies = [
     { name = "jsonschema", extra = ["format"] },
     { name = "mcp" },
+    { name = "pydantic" },
 ]
 
 [package.optional-dependencies]
@@ -1420,6 +1421,7 @@ requires-dist = [
     { name = "ja-ginza", marker = "extra == 'nlp-ja-dependency'", specifier = ">=5.2,<6" },
     { name = "jsonschema", extras = ["format"], specifier = ">=4.26,<5" },
     { name = "mcp", specifier = ">=1.14,<2" },
+    { name = "pydantic", specifier = ">=2,<3" },
     { name = "sudachidict-core", marker = "extra == 'nlp-ja'", specifier = "==20260428" },
     { name = "sudachipy", marker = "extra == 'nlp-ja'", specifier = ">=0.6.11,<0.7" },
 ]
