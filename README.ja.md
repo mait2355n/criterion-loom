@@ -83,6 +83,19 @@ uv run semantic-guard verify --fixtures --metamorphic
 `metadata.unknown_id` が `unknown.direction.indeterminate` の項目が該当する。解釈や次の行動は指定しない。
 文字位置は正規化前の Unicode 符号位置で、先頭を 0 とし、終点は含めない。本文と補足の両方を渡した場合は間の改行 1 文字も数える。
 
+## 共通語彙の版を揃える
+
+[Work Vocabulary](https://github.com/mait2355n/work-vocabulary) のうち、判定で使う8モジュールを [kernel/WorkVocabulary](kernel/WorkVocabulary/) に同梱する。本体の実行とビルドに別のチェックアウトは要らない。編集は語彙側で行い、採用したコミットと各ファイルの SHA-256 を [work-vocabulary.lock.json](work-vocabulary.lock.json) に記録する。
+
+本体のルートから、Python 3.11 以上で実行する。最初のコマンドは本体だけで確認できる。二つ目は隣に置いた語彙リポジトリの記録済みコミットとも照合する。
+
+```sh
+uv run --no-project --python 3.13 scripts/work_vocabulary.py check
+uv run --no-project --python 3.13 scripts/work_vocabulary.py check --source ../work-vocabulary
+```
+
+別の版を取り込むときは、語彙側で必要な版を取得してから `update --source ../work-vocabulary --ref v0.2.0` のように版を明示する。未コミットの語彙は読み込まない。取り込みは手元で行い、送信やコミットは行わない。`kernel/WorkVocabulary/` と記録ファイルの差分を一緒に確認し、戻すときは同じ操作で以前のコミットを指定する。
+
 ## Python の共通処理
 
 従来の `semantic_guard` と `semantic_guard_workflow` は、尺度、方向の判定、判断の前提、JSON Schema の厳密な検証に同じ実装を使う。

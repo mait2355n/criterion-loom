@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/mait2355n/work-vocabulary",
+  "commit": "a95669c45a7cd3ae98d06d5d4b5ce05d5ad60a98",
+  "version": "0.2.0",
+  "lean_toolchain": "leanprover/lean4:v4.36.0",
+  "sha256": {
+    "Claims.lean": "0325f555dea5b60cdd3e8d7020d26cbbd8d1e23d8fa0bf91cad06270a1cdc2a5",
+    "Conditions.lean": "5bbc7b762ede502600eb890c15f26fa1f1820a299612e85a4a4f8f181dad8b00",
+    "Core.lean": "9e31b96c193740ebf3ae54825f064cdea259f8af393609d4f58d132ba3708246",
+    "Decisions.lean": "732be0a0fe1d1461a31f9e346220ca150d1a9686fd41524af371ec4b33244bbe",
+    "Origin.lean": "4a1601e7d5256d6eae4fbe37bff22bca6b66073769aacf32084781f643478f8c",
+    "Production.lean": "adf7df70fae9f6219eeec1bd3b9a99605400b79b586ad279154154d3c2c8b11f",
+    "Reasoning.lean": "09373764ec410454a6d14867a999a6178eb6f5666ad157138615e509fc12c111",
+    "Use.lean": "d9dbd868f9b409f74b4d3c44f77cacb139312e6af2f32968eae6eea58e299a26"
+  }
+}

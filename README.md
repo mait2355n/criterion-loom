@@ -78,6 +78,19 @@ with its original text and offsets. Its `metadata.unknown_id` is
 Offsets count Unicode code points from zero, with an exclusive end. When
 both text and context are present, count the joining newline once.
 
+## Shared vocabulary
+
+[Work Vocabulary](https://github.com/mait2355n/work-vocabulary) maintains the Lean definitions. Criterion Loom bundles eight modules in [kernel/WorkVocabulary](kernel/WorkVocabulary/) for offline builds and execution. [work-vocabulary.lock.json](work-vocabulary.lock.json) records the selected Git commit and SHA-256 of each module.
+
+From this checkout, use Python 3.11 or later. The first command checks the bundled files offline. The second also checks the recorded commit in a sibling clone.
+
+```sh
+uv run --no-project --python 3.13 scripts/work_vocabulary.py check
+uv run --no-project --python 3.13 scripts/work_vocabulary.py check --source ../work-vocabulary
+```
+
+Edit definitions upstream. To import a revision from the clone, run the same script with `update --source ../work-vocabulary --ref v0.2.0`, substituting the intended tag or commit. It reads committed sources and leaves the changes for review. Commit the lock and modules together. To roll back a committed update, select the previous revision the same way.
+
 ## Shared Python rules
 
 The existing `semantic_guard` and `semantic_guard_workflow` imports share the
