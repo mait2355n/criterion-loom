@@ -178,7 +178,10 @@ def find_lean_toolchain(
             candidates.append(Path(env_elan) / "toolchains" / TOOLCHAIN_DIR_NAME / "bin")
         candidates.append(Path.home() / ".elan" / "toolchains" / TOOLCHAIN_DIR_NAME / "bin")
 
-    path_lean = shutil.which(lean_name, path=effective_env.get("PATH"))
+    # A missing PATH in an explicitly supplied environment means no PATH search.
+    # shutil.which(path=None) would consult the host process instead.
+    search_path = effective_env.get("PATH", "") if env is not None else None
+    path_lean = shutil.which(lean_name, path=search_path)
     if path_lean:
         candidates.append(Path(path_lean).resolve().parent)
 
