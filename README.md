@@ -61,10 +61,11 @@ Pair [skills/semantic-implementation/](skills/semantic-implementation/SKILL.md) 
 Tools: `audit_spec`, `audit_plan`, `audit_change`, `audit_completion`, `audit_claims`, `audit_repair_and_trace`, `independent_review`, `acceptance_packet`.
 See the [MCP contract](skills/semantic-implementation/references/mcp-contract.md).
 
-For `audit_claims`, pass a structured JSON object as `payload`. Try tracing a
-[withdrawn decision](skills/semantic-implementation/references/claim-scope.md)
-or checking [whether two records share a source](skills/semantic-implementation/references/production.md).
-Each example includes a CLI command and the fields to inspect.
+For `audit_claims` with `kind="claim_scope"`, try `payload={"text":"提案pを採る。"}`.
+The Japanese reader can also check annotated decisions against the original
+words before Lean replays the history. The reading remains a language signal.
+See [withdrawals and source checks](skills/semantic-implementation/references/claim-scope.md)
+and [shared sources](skills/semantic-implementation/references/production.md) for CLI and MCP examples.
 
 ## Non-Negotiable Boundaries
 

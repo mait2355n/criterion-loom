@@ -49,13 +49,15 @@ On Windows, prefer the full path to `uv.exe` when the Codex desktop runtime does
 
 ## Running `audit_claims`
 
-Pick a `kind` and pass the **parsed JSON object** from a linked file as `payload`.
+Pick a `kind` and pass a JSON object as `payload`. For a Japanese decision, use
+`{"kind":"claim_scope","payload":{"text":"提案pを採る。"}}`. You can also pass
+the parsed object from a linked example as `payload`.
 The files travel with the skill in `examples/`. The CLI examples in the guides
 assume a repository checkout.
 
 | `kind` | Input | Where to read the answer |
 | --- | --- | --- |
-| `claim_scope` | [Votes and a withdrawal](../examples/withdrawal.json) or [dependent claims](../examples/dependent-claims.json) | [Decision history, changes and affected claims](claim-scope.md) |
+| `claim_scope` | Japanese decisions as `{"text":"…"}`, [votes and a withdrawal](../examples/withdrawal.json) or [dependent claims](../examples/dependent-claims.json) | [Decision history, changes and affected claims](claim-scope.md) |
 | `production` | [Survey wording](../examples/survey.json), [shared tally](../examples/shared-origin.json) or [notice](../examples/notice.json) | [Changed axes, sources and uses](production.md) or [condition checks](production-conditions.md) |
 | `invalidation` | An edge list and starting IDs, as below | `governance.invalidated_targets` |
 
@@ -81,16 +83,22 @@ in `obligations`. The Python fallback can list all three while that obligation i
 ### Checking the result
 
 1. For file input, use `--file path.json`. For standard input, omit both `--text`
-   and `--file`. In this version `--file -` looks for a file named `-`. Bare prose
-   after `--text` fails JSON parsing and exits `2`.
-2. For `claim_scope` and `production`, look for `tier="formal_lean"` in `evidence`
+   and `--file`. In this version `--file -` looks for a file named `-`.
+   Files and stdin take one JSON object. Only `claim_scope --text` also accepts
+   inline Japanese decisions. JSON objects, arrays and quoted JSON strings use
+   strict JSON processing. A malformed object exits `2`.
+2. For a Japanese decision or annotated `reviews`, examine `ev.nlp.decision-source`.
+   An annotation mismatch blocks the affected submission before replay. A
+   `source_check_withheld` reason explains the missing Lean result. For a
+   completed `claim_scope` or `production` replay, find `tier="formal_lean"` in `evidence`
    and read that item's `metadata.kernel_output`. A `warn` with formal evidence
    can be the expected result of a check, as in the shared tally example.
 3. If `obligations` instead reports `unproved` with `reason="formal_kernel_unavailable"`,
    run `uv run --locked semantic-guard kernel-build` with Lean 4.36.0 and try a
    supplied example. A kernel execution error can produce the same reason as an
    unavailable toolchain. If the example works, compare the fields and types of
-   your input with the example. A lone `{"text":"…"}` cannot reproduce a review.
+   your input with the example. For decision inputs, `kernel_execution_failed`
+   identifies an execution failure after source comparison.
 4. Check `disposition` and the detailed result even on exit `0`. The default
    `--fail-on never` leaves the exit status at zero for a returned warning.
    Human acceptance stays pending.

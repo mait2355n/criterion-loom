@@ -41,19 +41,57 @@ uv run --locked semantic-guard completion --text 'テスト成功。残余リス
 ### 主張と利用先を確かめる
 
 「提案pを採る。提案qを採る。二つ目の決定を撤回する。」と書かれていたら、どちらの決定が残るか。
-[撤回の入力例](../skills/semantic-implementation/examples/withdrawal.json)では、原文を三つの発言に区切り、最初の二つを採用の意思表示、三つ目を撤回と読んだ。この読み方を入力して、撤回がどの決定に及ぶかを検査する。
+`claim_scope` には、この日本語をそのまま渡せる。
 
-Lean 4.36.0 を用意し、リポジトリの直下で次のコマンドを実行する。`elan` を使う場合は `~/.elan` または `ELAN_HOME` に指定した場所にあるツールチェーンを参照する。
-`kernel-build` はこの環境で使う実行ファイルを作る。各例は個別に実行できる。
+Lean 4.36.0 を用意し、リポジトリの直下で次のコマンドを実行する。
+`kernel-build` は実行ファイルを作って保存する。`elan` で導入した場合は `~/.elan` または `ELAN_HOME` に指定した場所を参照する。
 
 ```sh
 uv run --locked semantic-guard kernel-build
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
+```
+
+MCP の `audit_claims` には次の引数を渡す。
+
+```json
+{
+  "kind": "claim_scope",
+  "payload": {"text": "提案pを採る。提案qを採る。二つ目の決定を撤回する。"}
+}
+```
+
+`evidence` の各項目は `tier` で見分ける。
+
+| `tier` | 読む欄 | この例で分かること |
+| --- | --- | --- |
+| `nlp_signal` | `metadata.reviews[0].frames` | 日本語の解析規則が二つの採用と一つの撤回を拾う。最後の `ordinal` は `2`。 |
+| `formal_lean` | `metadata.kernel_output.reviews[0]` | その読み方で履歴をたどると、`slots` で `p` が `current`、`q` が `withdrawn` になる。 |
+
+`decisions` で `q` の `sign` は `null` になる。この値だけでは撤回か判断保留か分からない。
+`slots` と `held` を併せて読む。支持を撤回しても、反対に転じたとは限らない。
+
+### 原文と注釈を照合する
+
+[同じ発言に注釈を付けた例](../skills/semantic-implementation/examples/withdrawal.json)でも試せる。
+
+```sh
 uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/withdrawal.json
 ```
 
-結果の `evidence` から `tier` が `formal_lean` の項目を探し、`metadata.kernel_output.reviews[0]` を開く。
-`decisions` では `p` に `support` が残り、`q` の `sign` は `null` になる。
-`slots` にある `q` の `state` が `withdrawn` なので、支持を撤回したと分かる。反対に転じたかは分からない。
+原文の全体から発言を読み直し、順番、引用範囲、話者の扱い、操作、対象、採否、版、番号などを注釈と照合する。
+同じ話者が続く場合、資料をまたいだ前置きや後から付けた条件も読む。
+
+| 試す変更 | 結果 |
+| --- | --- |
+| 原文は「二つ目」のまま、最後の注釈の `ordinal` だけを `1` にする | `block`。`claim_scope.source_mismatch` が出る。食い違った注釈での履歴の計算は行わない。 |
+| 原文だけを入力し、末尾を「一つ目の決定を撤回する。」に替える | `p` の決定を撤回し、`q` の支持が残る。 |
+| 原文だけを入力し、末尾を「やっぱり後のほうはナシで。」に替える | `warn`。どの判断をどう変えるかは保留する。 |
+
+最初の例では `nlp_signal` の `metadata.issues` に `field="ordinal"`、`expected=2`、`supplied=1` が残る。
+`start=14`、`stop=26` は原文の三文目に当たる。文字位置は Unicode の符号位置を 0 から数え、末尾の `stop` は含めない。
+
+この読み取りは `p` や `plan-2` のような英数字の識別子を使った日本語の採否表現に対応する。単純な採否と番号指定の撤回だけで構成された例は、別の規則でも語句を照合する。その対象は `metadata.literal_reviews` に残る。
+読み方の妥当性、話者の本人性、元の記録に欠落がないかは別に確かめる。`events` 形式の履歴と `production` には従来どおり構造化した入力を渡す。
 
 ### 出所の重なりと転記先の漏れを調べる
 
@@ -87,12 +125,12 @@ uv run --locked semantic-guard claims --kind production --file skills/semantic-i
 
 ### CLI と MCP の入力
 
-- `semantic-guard claims` の `--file` には UTF-8 の JSON ファイルを、`--text` には JSON オブジェクトを文字列で渡す。標準入力を読むときは両方省く。`--file -` は `-` という名前のファイルを開く。
-- MCP の `audit_claims` には `kind` と `payload` を渡す。`kind` は上の `--kind` と同じ値にし、`payload` にはファイルの中身を JSON オブジェクトとして入れる。付属スキルだけをコピーした場合の入力例は、そのスキルの `examples/` にある。
-- `claims` で日本語の文だけを `--text` に渡すと JSON として読めず、終了コードは `2` になる。`{"text":"…"}` だけの入力や旧 `production-check/v1` の例は、この版の検査に必要な欄が足りない。
+- `claim_scope` の `--text` は日本語の採否文と JSON オブジェクトに対応する。ファイルと標準入力は UTF-8 の JSON オブジェクトを読む。標準入力を使うときは `--file` と `--text` を両方省く。`--file -` は `-` という名前のファイルを開く。
+- MCP では `kind` と `payload` を渡す。`payload` には `{"text":"提案pを採る。"}` か、目的に合う JSON ファイルの中身を入れる。付属スキルの `examples/` に各例がある。
+- 日本語原文は1資料1,200文字まで。注釈形式は合計8,192文字、64資料、32件の検査までで、1件あたり発言と対象をそれぞれ128件まで指定できる。入力形式の誤りや上限超過では CLI が終了コード `2` を返す。
 
-`formal_kernel_unavailable` と `unproved` が出たら、まず上の `kernel-build` と同梱例を試す。
-Lean の起動失敗と入力形式の不一致で同じ表示になることがある。同梱例で `formal_lean` を確認できたら、自分の入力と例の欄や型を比べる。
+`ob.claim-scope.formal-check` が `unproved` なら `reason` を見る。`source_check_withheld` は注釈が原文と食い違ったか、照合しきれずに計算を見送った場合。`formal_kernel_unavailable` は Lean を使えない場合、`kernel_execution_failed` は計算が失敗した場合に出る。
+`production` は入力形式の不一致でも `formal_kernel_unavailable` が出る場合がある。まず同梱例で `formal_lean` が得られるか確かめる。
 終了コードだけでは検査の成否を区別できない。`--fail-on warn` を付けると、警告または停止の判定では JSON の出力後に `3` で終了する。
 
 ### 変更が及ぶ工程をたどる

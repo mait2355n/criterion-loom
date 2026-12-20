@@ -1,51 +1,97 @@
 # Trace a decision or a withdrawal
 
-Use `claim_scope` to check the consequences of a proposed reading. For “withdraw the
-second decision”, supply the original words and mark the decisions in order. To
-find work that depends on a withdrawn claim, supply the claims and their dependencies.
-
-Run the commands from the repository root with Lean 4.36.0 available. For MCP, call
-`audit_claims` with `kind="claim_scope"` and the **contents** of the linked JSON file
-as the `payload` object. A path, a bare sentence and a lone `{"text": "..."}` do not
-supply the annotations these examples require. See [inputs and diagnostics](mcp-contract.md#running-audit_claims).
-
 ## Which decision was withdrawn?
 
 > 提案pを採る。提案qを採る。二つ目の決定を撤回する。
 
-[withdrawal.json](../examples/withdrawal.json) records one reading of this passage.
-The speaker adopts `p`, adopts `q` and withdraws the second decision.
+Run the following command from the repository root. Lean 4.36.0 can replay
+the decisions. Without it, the reader still reports its interpretation and
+the replay obligation stays `unproved`.
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
+```
+
+For MCP, call `audit_claims` with these arguments.
+
+```json
+{
+  "kind": "claim_scope",
+  "payload": {"text": "提案pを採る。提案qを採る。二つ目の決定を撤回する。"}
+}
+```
+
+The source uses one local speaker. The result has two kinds of evidence.
+Look up each item by `tier`.
+
+| Tier | Where to look | Expected observation |
+| --- | --- | --- |
+| `nlp_signal` | `metadata.reviews[0].frames` | Two votes followed by `cancel` with `ordinal=2`. The last clause occupies `[14, 26)`. |
+| `formal_lean` | `metadata.kernel_output.reviews[0].links[2]` | `effect="cancel"` and `basis=[1]`. The third frame points to the second vote. |
+| `formal_lean` | `metadata.kernel_output.reviews[0].slots` | `p` is `current` and `q` is `withdrawn`. Both occurrences remain in the history. |
+| `formal_lean` | `metadata.kernel_output.reviews[0].decisions` | `p` has `sign="support"`. The sign of `q` is `null`. |
+
+A null sign alone does not explain why the decision is open. Inspect `held`,
+`links` and `slots`. Withdrawing support leaves rejection undecided. Opposing
+current votes for one speaker, subject and version raise a warning.
+
+## Check a proposed reading
+
+[withdrawal.json](../examples/withdrawal.json) gives the same words with explicit
+annotations. Pass the file contents as the MCP `payload` or run the CLI.
 
 ```sh
 uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/withdrawal.json
 ```
 
-In `evidence`, find the entry with `tier="formal_lean"`. Read
-`metadata.kernel_output.reviews[0]` in that entry.
+Change only the final `ordinal` from `2` to `1` in a copy. The quotation still
+matches exactly, but the proposed withdrawal now targets the wrong decision.
+Expect `disposition="block"` and `claim_scope.source_mismatch`. No Lean replay
+runs on that submission. The `nlp_signal` item's `metadata.issues` locates
+the conflict at review 0, frame 2, source 0, `[14, 26)` with `field="ordinal"`,
+`expected=2` and `supplied=1`. With `--fail-on block` the CLI emits JSON and exits 3.
 
-| Field | Expected result | What it tells you |
-| --- | --- | --- |
-| `consistent` | `true` | The frames are in order and their quoted spans match the source. |
-| `links[2]` | `effect="cancel"`, `basis=[1]` | The third frame points back to the second vote. |
-| `slots` | `p` is `current`, `q` is `withdrawn` | The history still contains both decisions. |
-| `decisions` | `p` has `sign="support"`, `q` has `sign=null` | No current position on `q` follows from this history. |
+The decision reader derives a candidate from each complete source in order,
+without taking the caller's frame labels as input. It compares occurrences,
+quotes, voice, reported speaker spans, operation, subject, polarity, version,
+time, ordinal, immediacy and labels. Omitting a later correction can change
+the decision, so a partial list of frames also fails the comparison.
 
-A null sign alone cannot tell you why the position is open. Check `held`, `links` and
-`slots` before reporting a withdrawal. Withdrawing support leaves rejection undecided.
+- `sources` supplies distinct IDs, actor labels and text. Adjacent sources by the
+  same actor share context. A preface such as 「次は上司の発言だ。」 can change the
+  attribution of the next sentence. The kernel follows the actor of the last source.
+- `source` is a zero-based index. `start` and `stop` are Unicode code-point offsets
+  within that source, excluding `stop`. Copy the slice to `exact`. Whitespace at the
+  edges and a final Japanese full stop may be trimmed if the offsets agree.
+  A question mark, a negation and attribution remain significant.
+- `subjects` selects the decisions reported. All frames still take part in the
+  comparison. Ordinals count decisions from one. `basis` counts frames from zero.
+  Retired decisions retain their numbers. Distinguish occurrences and versions
+  even when the remaining position on a subject is unchanged.
 
-To adapt `reviews[0]`, keep the source text and actor in `sources`, put the subjects
-you want reported in `subjects` and record each interpretation in `frames`.
+## Coverage and uncertainty
 
-- `source` indexes `sources` from zero. `start` and `stop` count Unicode code points from
-  zero, excluding `stop`. Copy the corresponding substring into `exact`, including
-  punctuation. For example, `[7, 14)` selects 「提案qを採る。」.
-- In this example, the first two frames are the speaker's own votes
-  (`voice="self"`, `op="vote"`). The third is `op="cancel"` with `ordinal=2`.
-  Ordinals count decisions from one. Frame references in `basis` start at zero.
-- The review follows the actor of the last source in each review. Preserve attributed speech.
-  A quoted proposal alone gives no authority to act. Check the interpretation of
-  each frame against the original wording even when `consistent` is true. If `exact` differs from the source
-  slice, this example returns `consistent=false` and `disposition="block"`.
+The reader handles selected Japanese decision expressions with ASCII proposal
+labels such as `p`, `q` and `plan-2`. It adapts the decision rules from
+`semantic_guard_workflow/claim_scope/decision.py` at `3eb82ff`. The CLI accepts
+inline Japanese via `--text`. Files and standard input take a JSON object. Use
+one input form per call. See [MCP inputs and diagnostics](mcp-contract.md#running-audit_claims).
+
+- `metadata.mode` is `extracted` for text and `annotated` for submitted reviews.
+  `metadata.literal_reviews` lists review indices that also fit a separate,
+  narrow check of direct votes and numbered withdrawals. Other wording relies
+  on the reader's rules. Neither path authenticates the speaker or proves that
+  an interpretation is faithful to an external source.
+- Ambiguous references such as 「どちらかの決定を撤回する。」 and unresolved wording
+  such as 「やっぱり後のほうはナシで。」 require review. Inspect `metadata.issues`
+  and `unknowns`. A `warn` can also mean Lean was unavailable. Check the
+  `reason` for `ob.claim-scope.formal-check` before using a decision.
+- Input limits are 1,200 code points per source, 8,192 across all sources,
+  64 sources in total, 32 reviews and 128 frames or subjects per review.
+  Empty text, mixed input shapes and excessive sizes are input errors.
+- This check compares annotations to the supplied text. Keep the original
+  source and its revision independently. An edit made to both a passage and its
+  annotations can agree internally.
 
 ## Which work used the withdrawn claim?
 
@@ -55,7 +101,9 @@ The speaker then withdraws that definition.
 
 [dependent-claims.json](../examples/dependent-claims.json) encodes this history
 as `through_end` and an ordered `events` array. This is a separate input shape.
-Keep the source passages alongside your interpretation when using this form.
+Event histories and the lower-level timeline format (`text`, `rows` and `edits`)
+retain their own replay rules. The decision reader does not check their wording.
+Keep the source passages alongside your interpretation when using these forms.
 
 ```sh
 uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/dependent-claims.json
