@@ -72,7 +72,10 @@ uv run semantic-guard verify --fixtures --metamorphic
 | `independent_review` | 隔離 LLM 査読（`codex`/`claude`、`candidate_only`、`command` は MCP 拒否） |
 | `acceptance_packet` | 人間最終判断パケットの生成・検証・v2 スキーマ取得 |
 
-`audit_claims` の `payload` には、原文の読み方や出所の関係を記した JSON オブジェクトを渡す。[決定の撤回](docs/local-integration.md#主張と利用先を確かめる)と[共通の出所や転記先の漏れ](docs/local-integration.md#出所の重なりと転記先の漏れを調べる)の例で、CLI の実行方法と結果を読む箇所を確認できる。接続設定とツールの一覧は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
+`audit_claims` の `kind="claim_scope"` には `payload={"text":"提案pを採る。"}` として日本語の採否文を渡せる。
+注釈つきの履歴を渡すと、原文と照合してから撤回先を計算する。表現の解釈は日本語の規則に基づき、Lean はその解釈に沿った履歴の変化を検査する。
+
+[決定の撤回と原文の照合](docs/local-integration.md#主張と利用先を確かめる)と[共通の出所や転記先の漏れ](docs/local-integration.md#出所の重なりと転記先の漏れを調べる)の例で、結果を読む箇所を確認できる。接続設定とツールの一覧は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
 
 ## 守るべき境界
 
