@@ -1,4 +1,4 @@
-"""Unified quality verification for schemas, Lean kernel layout, fixtures, and metamorphic checks."""
+"""Check the schemas and Lean kernel layout shipped with this installation."""
 
 from __future__ import annotations
 
@@ -78,33 +78,25 @@ def run_quality_checks(
     include_fixtures: bool = False,
     include_metamorphic: bool = False,
 ) -> dict[str, Any]:
-    """Execute v2 quality checks and return a structured summary."""
+    """Report installed resources, or a migration error for the old test options."""
+    if include_fixtures or include_metamorphic:
+        return {
+            "ok": False,
+            "code": "regression_suite_moved",
+            "error": (
+                "No regression tests ran. Use 'semantic-guard verify' to check this installation. "
+                "Fixture and metamorphic checks now run in the separate repository-tests suite."
+            ),
+            "guide": "https://github.com/mait2355n/repository-tests/tree/main/criterion-loom",
+        }
+
     schemas = verify_v2_schemas()
     kernel = verify_kernel_integrity()
-    report: dict[str, Any] = {
+    return {
         "schemas": schemas,
         "kernel": kernel,
+        "ok": bool(schemas["ok"]) and bool(kernel["ok"]),
     }
-    ok = bool(schemas["ok"]) and bool(kernel["ok"])
-
-    if include_fixtures:
-        from semantic_guard_workflow.evaluation import evaluate_fixture_tree
-
-        fixtures = evaluate_fixture_tree(include_passed=False)
-        fixtures_ok = fixtures.get("failed", 1) == 0
-        report["fixtures"] = fixtures
-        ok = ok and fixtures_ok
-
-    if include_metamorphic:
-        from semantic_guard_workflow.metamorphic import evaluate_metamorphic
-
-        meta = evaluate_metamorphic()
-        meta_ok = bool(meta.get("passed", meta.get("ok", False)))
-        report["metamorphic"] = meta
-        ok = ok and meta_ok
-
-    report["ok"] = ok
-    return report
 
 
 __all__ = [

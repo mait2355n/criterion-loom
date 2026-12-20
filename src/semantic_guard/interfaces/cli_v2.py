@@ -187,9 +187,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("kernel-build", help="Compile the unified Lean 4 kernel into the local cache.")
 
-    p_verify = sub.add_parser("verify", help="Verify v2 schemas, Lean kernel layout, and optional fixtures/metamorphic suites.")
-    p_verify.add_argument("--fixtures", action="store_true")
-    p_verify.add_argument("--metamorphic", action="store_true")
+    p_verify = sub.add_parser(
+        "verify",
+        help="Check installed schemas and Lean kernel files.",
+        description="Check installed schemas and Lean kernel files. No network access or Lean installation required.",
+    )
+    # Retain the previous spellings only to report where these checks moved.
+    p_verify.add_argument("--fixtures", action="store_true", help=argparse.SUPPRESS)
+    p_verify.add_argument("--metamorphic", action="store_true", help=argparse.SUPPRESS)
 
     return parser
 
@@ -218,6 +223,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 include_metamorphic=bool(args.metamorphic),
             )
             _emit_json(result)
+            if args.fixtures or args.metamorphic:
+                return EXIT_USAGE_ERROR
             return EXIT_OK if result["ok"] else EXIT_RUNTIME_ERROR
 
         if cmd == "kernel-build":
