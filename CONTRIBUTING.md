@@ -10,7 +10,7 @@ for vulnerabilities or sensitive reports. Code changes should follow the
 
 ## Before changing code or contracts
 
-State:
+Describe the following before proposing a change.
 
 - the requirement, affected public surface, and intended value;
 - what remains unchanged and what is explicitly out of scope;
@@ -20,44 +20,32 @@ State:
 
 Do not treat a detector warning, parser candidate, LLM output, test pass, or prior-version result as release approval.
 
-## Canonical and legacy boundaries
+## Maintaining the product
 
-- Canonical v1 code lives at the repository root.
-- Workflow and governed-candidate code use separate `semantic_guard_workflow`
-  and `semantic_guard_vnext` namespaces. Preserve their result contracts and
-  packaged resource boundaries when changing the shared distribution.
-- `legacy/semantic-guard-v0.1.0/` is a publication-repaired predecessor archive, not a second implementation tree for ordinary development. Its manifest identifies the historical Git anchor and repair boundary.
-- Fixes intended for v1 belong in the canonical root.
-- A necessary legacy publication, compatibility, or security correction requires a separate, explicit decision and must update the archive manifest. Do not silently rewrite historical records.
-- Dated validation records are append-only historical observations. Add a new record instead of modifying an old one.
-
-## Required checks
-
-Run the smallest relevant set while iterating, then the full release set before proposing a public-contract or release change:
+The v2 CLI and MCP share the packages under `src/`. The shared Python rules live in [the internal package](src/_semantic_guard_shared/). Update the Lean definitions in [Work Vocabulary](https://github.com/mait2355n/work-vocabulary), then review changes to the eight bundled modules and [lock](work-vocabulary.lock.json) together. Use Python 3.11 or later.
 
 ```sh
 uv lock --check
-uv run --locked python -m unittest discover -s tests -v
-uv run --locked python -m unittest discover -s workflow_tests -t . -v
-uv run --locked python -m unittest discover -s candidate_tests -t . -v
-uv run --locked semantic-guard workflow evaluate-fixtures
-uv run --locked semantic-guard workflow evaluate-metamorphic
-uv run --locked python scripts/validate_verification_source.py
-uv run --locked python scripts/render_verification_projection.py --check
-uv run --locked python scripts/validate_engineering_rule_pack.py
-uv build
-uv run --locked python scripts/verify_packaged_contracts.py \
-  --wheel dist/semantic_guard-*.whl \
-  --sdist dist/semantic_guard-1.2.0.dev0.tar.gz
+uv run --locked semantic-guard verify
+uv run --no-project --python 3.13 scripts/work_vocabulary.py check
 ```
 
-A change to a workflow rule or detector also needs a positive and a negative fixture for the rule
-in both `workflow_tests/fixtures/` and `src/semantic_guard_workflow/_resources/tests/fixtures/`, a
-matching entry in the packaged-resource allowlist of `scripts/verify_packaged_contracts.py`, and a
-catalog `severity_policy` equal to what the detector emits. `evaluate-metamorphic` must keep passing:
-a verdict that moves under a spelling-only rewrite is a detector defect, not a fixture problem.
+A local clone of the vocabulary is optional. With one in a sibling directory, add `--source ../work-vocabulary` to the check. To select a new version, use `update --source ../work-vocabulary --ref v0.2.0` with the intended tag or commit. The importer reads committed files without fetching. To roll back a committed update, select the previous revision.
 
-For documentation changes, verify paths, examples, command names, contract versions, claim/evidence/limitation triples, and the distinction between canonicalization and adoption.
+## External checks
+
+Keep tests, fixtures and expectations in [repository-tests/criterion-loom](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). A change to a rule needs examples that should trigger it and examples that should not. Preserve earlier expectations unless you can explain a change in the expected behavior. Never copy the corpus into the package to make a test pass.
+
+[CI](.github/workflows/ci.yml) calls the external workflow by commit. When updating the suite, review the external changes and set both the workflow reference and `suite_ref` to that same commit. To run exactly the selected revision locally, clone the test repository next to this checkout and switch that clone to the recorded commit. Run the following commands from this repository using Python 3.13 and Lean 4.36.0.
+
+```sh
+uv run --no-project --python 3.13 ../repository-tests/criterion-loom/run.py . --candidate
+uv run --no-project --python 3.13 ../repository-tests/criterion-loom/check_distribution.py .
+```
+
+The first command checks committed source in a temporary directory. The second builds the current checkout and checks the installed wheel. Use a clean checkout for release evidence. See the [suite guide](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) for exact revision matching, calibration and rollback checks.
+
+Previous verification programs and dated records are preserved in the [v1 archive](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/). Keep their original contents and scope. New evidence belongs in a separate record.
 
 ## Documentation changes
 
@@ -88,7 +76,7 @@ boundaries, but they need not mirror each sentence word for word.
 
 ## Pull requests
 
-A pull request should include:
+Include the following details in the pull request.
 
 - objective and non-goals;
 - affected files and public contracts;

@@ -1,18 +1,39 @@
-# ローカル統合・エージェント接続ガイド（v2）
+# Criterion Loom の導入と使い方
 
-`semantic-guard 2.0.0.dev0`（Criterion Loom v2）は、旧 `v1` / `workflow` / `vnext` の複数契約を整理し、**単一エンベロープ契約（`semantic-guard-audit/v2`）・単一 CLI（`semantic-guard`）・単一 MCP サーバー（`semantic-guard-mcp`、8 ツール）・単一 Lean 4.36.0 カーネル（`kernel/`、287 定理）** に統合した。
-
-移行経緯と保持した原則は [v2-migration-and-preserved-principles.md](v2-migration-and-preserved-principles.md)、MCP 契約詳細は [mcp-contract.md](../skills/semantic-implementation/references/mcp-contract.md) を参照。
+[日本語の概要](../README.ja.md) · [English](getting-started.md) · [MCP の入出力](../skills/semantic-implementation/references/mcp-contract.md)
 
 ## 1. セットアップと検証
 
-必要なのは Python 3.11+ と `uv`（Lean 4.36.0 と SudachiPy は用途に応じて任意導入）。
+### コマンドを入れて使う
+
+Git と uv を用意し、[インストール手順](../README.ja.md#インストール)に従う。`semantic-guard` と `semantic-guard-mcp` が使えるようになる。コマンドの場所は `uv tool dir --bin` で確認できる。
+
+`semantic-guard --version` で版を表示できる。導入したスキーマや Lean の原稿を確かめたい場合は `semantic-guard verify` を実行する。全体の `ok` が `true` なら、この構成確認は成功している。Lean のコンパイルや回帰試験は行わず、外部のデータも取得しない。
+
+### 追加機能
+
+日本語の形態素解析を使う場合は、通常のインストールの代わりに次を実行する。
 
 ```sh
-uv sync --locked
-uv run --locked semantic-guard --version
-uv run --locked semantic-guard verify --fixtures --metamorphic
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git"
 ```
+
+係り受け解析も使う場合は `[nlp-ja,nlp-ja-dependency]` に替える。すでに uv で導入したツールの構成を変更するときは `uv tool install` に `--reinstall` を加える。判断履歴の形式検査には Lean 4.36.0 と付属の Lake を用意する。
+
+### ソースを手元に置いて使う
+
+スキルや入力例をまとめて使う場合は、このリポジトリだけを取得する。
+
+```sh
+git clone https://github.com/mait2355n/criterion-loom.git
+cd criterion-loom
+uv sync --locked --python 3.13
+uv run --locked semantic-guard --version
+```
+
+以下の `uv run --locked` で始まる例はリポジトリの直下で実行する。ツールとしてインストール済みなら、その例の `semantic-guard` から後ろを直接実行できる。入力ファイルには実際の保存先を指定する。
+
+### 終了コード
 
 | 終了コード | 意味 |
 | --- | --- |
@@ -20,6 +41,8 @@ uv run --locked semantic-guard verify --fixtures --metamorphic
 | `1` | 実行時失敗（`verify` 不合格や `kernel-build` 利用不可など） |
 | `2` | 引数不正、壊れた JSON、改ざん済みレシート、認識論的不変条件違反 |
 | `3` | 監査 JSON 出力完了かつ `disposition` が `--fail-on`（`warn` / `block`）に到達 |
+
+<a id="cli"></a>
 
 ## 2. 単一 CLI（`semantic-guard`）
 
@@ -30,13 +53,32 @@ uv run --locked --extra nlp-ja semantic-guard spec --mode direction_binding \
 
 # 計画書を plan.md に保存した場合の計画監査と、作業中の差分の監査
 uv run --locked semantic-guard plan --file plan.md
-uv run --locked semantic-guard change --repo-root . --scope src/ --scope tests_v2/
-
-# 改ざん検知付き実行レシート生成と完了監査（自己申告のみでは block）
-uv run --locked semantic-guard exec --out receipt.json -- python -m unittest discover -s tests_v2
-uv run --locked semantic-guard completion --text 'テスト成功。残余リスク: なし。' \
-  --receipt receipt.json --require-receipt --fail-on block
+uv run --locked semantic-guard change --repo-root . --scope src/ --scope docs/
 ```
+
+### 実行記録を渡す
+
+空の作業ディレクトリで、まず導入したコマンドの版を調べ、その記録を完了報告と一緒に監査する。
+
+```sh
+semantic-guard exec --out receipt.json -- semantic-guard --version
+semantic-guard completion --text "導入した版を確認した。" --receipt receipt.json --require-receipt
+```
+
+`obligations` から `ob.completion.observed-execution` を探す。有効な成功記録があると `state` は `satisfied` になる。実行の裏付けがあっても、どの版が必要だったかなど報告の内容に不足があれば全体の判定は `block` になり得る。
+
+`--` に続くコマンドは実際に実行される。記録には作業場所、引数、出力の抜粋が入るため、外部に渡す前に内容を確認する。
+
+### 方向の指定を比べる
+
+形態素解析を導入した環境で、次の二つの文を比べる。
+
+```sh
+semantic-guard spec --mode direction_binding --morphology sudachi --text "横一列で、Aの次の項目はどれですか？"
+semantic-guard spec --mode direction_binding --morphology sudachi --text "横一列を左から右へ辿るとき、Aの次の項目はどれですか？"
+```
+
+一つ目では向きの指定を見つけられず、判定は `warn` となる。`findings[].spans` で、どの部分が対象になったかを確かめられる。二つ目では「左から右へ」が結び付き、この検査は `pass` になる。指定された向きがその問題に適しているかは別途判断する。
 
 ### 方向の判定を保留した場合
 
@@ -196,9 +238,22 @@ uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["sp
 `governance.invalidated_targets` に `spec`、`plan`、`diff` が含まれる。
 Lean が使えない場合も Python が依存先を列挙する。そのとき `ob.invalidation.formal-proof` は `unproved` となる。
 
+<a id="mcp"></a>
+
 ## 3. エージェント別の MCP・Skill 接続
 
 単一サーバー `semantic-guard-mcp`（stdio、8 ツール）と付属スキル [skills/semantic-implementation/](../skills/semantic-implementation/SKILL.md) を組み合わせて使う。`skills/semantic-implementation/agents/openai.yaml` は Codex 用のメタデータで、MCP サーバー名 `semantic_guard` を参照する。
+
+ツールとしてインストールした場合は `semantic-guard-mcp` を標準入出力で起動する。端末以外のクライアントで実行ファイルを見つけられない場合は、`uv tool dir --bin` に表示されるディレクトリから絶対パスを指定する。
+
+```toml
+[mcp_servers.semantic_guard]
+command = "semantic-guard-mcp"
+args = []
+required = false
+```
+
+以下はソースから起動する場合の設定例。上の方式とどちらか一方を選び、パスを手元のものに替える。
 
 ### Codex（`~/.codex/config.toml` または `<project>/.codex/config.toml`）
 
@@ -257,3 +312,9 @@ claude mcp add semantic-guard -- uv --directory /absolute/path/to/criterion-loom
 - 監査エンジンと受入パケット生成（`acceptance_packet(action="build")`）は、常に `acceptance.status="pending"` / `final_human_decision.status="pending"` を保つ。
 - 日本語方向拘束監査は BOM や語中不可視文字（ZWSP 等）を正規化してから形態素解析し、公開スパンは原文座標へ復元する。
 - 旧 `0.1.0` のバイト完全な履歴は Git タグ `v0.1.0` に保存されている。
+
+## 旧版からの変更
+
+`verify --fixtures` と `verify --metamorphic` は[開発用の回帰試験](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom)に移った。旧指定は `regression_suite_moved` と移転先を返し、終了コードは `2` になる。導入先の構成を確かめる場合は `semantic-guard verify` を使う。開発時の試験と利用者向けの確認は目的が異なる。
+
+[移行経緯と継承した原則](v2-migration-and-preserved-principles.md)

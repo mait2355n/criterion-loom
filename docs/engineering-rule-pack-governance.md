@@ -1,5 +1,7 @@
 # 工学規則集の統治
 
+> この文書は以前の版の記録。v2 の導入と操作は[現行の手引き](local-integration.md)、旧版の検証資料は[保存先](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/)を参照。
+
 ## 結論
 
 `engineering-rule-pack.candidate.json` は、`functional-requirement-record/v1` の11義務と現行11直接規則について、工学的な命題候補、解釈、適用条件、適用しない条件（反適用条件）、必要証拠、限界、一次資料の位置、採択状態を外から検査できる形にした候補台帳である。

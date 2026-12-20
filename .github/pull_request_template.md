@@ -24,19 +24,7 @@
 
 ## Verification
 
-```sh
-uv lock --check
-uv run --locked python -m unittest discover -s tests -v
-uv run --locked python -m unittest discover -s workflow_tests -t . -v
-uv run --locked python -m unittest discover -s candidate_tests -t . -v
-uv run --locked python scripts/validate_verification_source.py
-uv run --locked python scripts/render_verification_projection.py --check
-uv run --locked python scripts/validate_engineering_rule_pack.py
-uv build
-uv run --locked python scripts/verify_packaged_contracts.py \
-  --wheel dist/semantic_guard-1.2.0.dev0-py3-none-any.whl \
-  --sdist dist/semantic_guard-1.2.0.dev0.tar.gz
-```
+See [the contributor guide](../CONTRIBUTING.md) for the product and the [external suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) for regression and distribution checks.
 
 - Commands run and outcomes:
 - Checks not run and reason:
