@@ -78,7 +78,7 @@ Inspect `command` and `prompt`. The values `execution_status="dry_run"` and `exe
 
 To send the request, first check that you can share the prompt and that the selected reviewer CLI is configured. Replace `--action plan` with `--action run --execute`. The default backend is `codex`. For Claude, add `--backend claude` to both preview and execution. Check `valid` even if the exit code is zero. Read `review` when it is true, or inspect `execution_status` and `errors` otherwise.
 
-For MCP previews, always use `action="plan"`. In [build 508af1d](https://github.com/mait2355n/criterion-loom/commit/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567), `start` can launch a reviewer even with `execute=false`. See [how to preview a request and retrieve an asynchronous review](../skills/semantic-implementation/references/mcp-contract.md#independent-review). Review output is advisory and carries `authority="candidate_only"`.
+For an MCP preview, use `action="plan"`. To run a background review, set both `action="start"` and `execute=true` after confirming that the prompt may be shared. If your client previously sent just `start`, update it before retrying. An omitted or false `execute` returns `state="input_error"` and `job_id=null` without submitting a job. See [how to retrieve the result](../skills/semantic-implementation/references/mcp-contract.md#independent-review). All review output is advisory.
 
 ## Connect an MCP client
 
@@ -109,4 +109,6 @@ Direct diff reads and independent reviews are limited to the server's working di
 
 ## Installation checks and older commands
 
-`semantic-guard verify` reads the packaged schemas and Lean sources. The top-level `ok` should be `true`. It does not compile Lean, run application tests or download data. The older `--fixtures` and `--metamorphic` options now return exit code `2` and a link to the [external regression suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). Normal use needs neither option.
+`semantic-guard verify` checks the packaged schemas and Lean sources. It compares all eight Work Vocabulary modules with the SHA-256 digests in the bundled `work-vocabulary.lock.json`. Look for `ok=true` and `kernel.work_vocabulary.module_count=8`. A missing lock or a changed module returns exit code `1` and details in `kernel.work_vocabulary.errors`. The comparison checks local consistency only. It cannot authenticate the publisher.
+
+The command works offline without compiling Lean or running regression tests. The older `--fixtures` and `--metamorphic` options now return exit code `2` and a link to the [external regression suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). Normal use needs neither option.

@@ -189,8 +189,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_verify = sub.add_parser(
         "verify",
-        help="Check installed schemas and Lean kernel files.",
-        description="Check installed schemas and Lean kernel files. No network access or Lean installation required.",
+        help="Check installed schemas, Lean files and the bundled vocabulary lock.",
+        description="Check installed schemas, Lean files and the bundled vocabulary lock. No network access or Lean installation required.",
     )
     # Retain the previous spellings only to report where these checks moved.
     p_verify.add_argument("--fixtures", action="store_true", help=argparse.SUPPRESS)

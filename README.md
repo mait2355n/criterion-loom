@@ -55,7 +55,7 @@ An unresolved direction has a reason in `unknowns`. Where a clause can be locate
 
 ## Update or remove
 
-For the installation above, use `uv tool upgrade semantic-guard` to update or `uv tool uninstall semantic-guard` to remove it. If installation files appear to be missing, `semantic-guard verify` checks schemas and the Lean source layout. You can use the application without running a regression suite.
+For the installation above, use `uv tool upgrade semantic-guard` to update or `uv tool uninstall semantic-guard` to remove it. If installation files appear to be missing, `semantic-guard verify` checks the schemas, Lean source layout and all eight vocabulary modules against the bundled lock file. You can use the application without running a regression suite.
 
 ## Further reading
 

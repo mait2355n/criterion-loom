@@ -14,9 +14,11 @@ from semantic_guard_workflow.runtime.backends import (
     validate_model,
     validate_timeout_seconds,
 )
-from semantic_guard_workflow.runtime.review import (
+from semantic_guard_workflow.runtime.codex_exec import (
     DEFAULT_CODEX_MODEL,
     DEFAULT_TIMEOUT_SECONDS,
+)
+from semantic_guard_workflow.runtime.review import (
     CodexExecReviewRequest,
     run_codex_exec_review,
 )
@@ -82,6 +84,16 @@ def run_independent_review(
             f"unknown review action {action!r}; expected one of {sorted(REVIEW_ACTIONS)}",
             action=action,
         )
+
+    # A background job always executes. Reject the request before admission
+    # instead of queuing a job for a caller who asked for a preview.
+    if action == "start" and execute is not True:
+        return _input_error(
+            "action='start' requires execute=true. Use action='plan' to preview.",
+            action=action,
+        )
+    if action in ("run", "if_needed") and not isinstance(execute, bool):
+        return _input_error("execute must be a boolean", action=action)
 
     store = job_store if job_store is not None else ReviewJobStore()
     if action == "status":

@@ -6,6 +6,11 @@ All notable repository and public-contract changes are recorded here. Package ve
 
 ### Criterion Loom 2.0.0.dev0
 
+- Background review now requires an explicit JSON boolean `execute=true` with `action="start"`. Update callers that previously omitted this flag. Use `plan` for a local preview.
+- Check all eight installed Work Vocabulary modules against the bundled lock during `verify`.
+- Report invalid production fields before calling Lean. Distinguish an unavailable kernel from execution or response errors.
+- Separate Japanese decision rules for speaker context and actions while preserving clause order, offsets and summary selection.
+
 - Check Japanese decision histories against their original text. Preserve the original locations of unresolved directions and distinguish proposals, editions and purposes.
 - Share Python decision and direction rules. Bundle the selected Work Vocabulary modules and the record of their source revision.
 - Keep `semantic-guard verify` for installation checks. Regression suites, fixture data and calibration now live in [repository-tests](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). The former `--fixtures` and `--metamorphic` flags return exit code 2 with a migration link. The development helpers `semantic_guard_workflow.evaluation` and `semantic_guard_workflow.metamorphic` have moved there too.
