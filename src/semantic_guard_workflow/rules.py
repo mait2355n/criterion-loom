@@ -1656,8 +1656,8 @@ RULES: tuple[Rule, ...] = (
         remediation="要求または目的に対して、何をもって完了としたかを明記する。",
     ),
     # --- Rules that make previously unattributed findings traceable to the catalog. ---
-    # Each rule's severity policy mirrors what the detector emits; the catalog
-    # consistency test in workflow_tests/test_rule_catalog_consistency.py enforces it.
+    # Each rule's severity policy mirrors what the detector emits.
+    # The external rule catalog checks enforce this invariant.
     Rule(
         id="req.necessity.purpose_trace_missing",
         discipline="requirements_engineering",

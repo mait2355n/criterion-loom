@@ -47,6 +47,62 @@ On Windows, prefer the full path to `uv.exe` when the Codex desktop runtime does
 | `independent_review` | Isolated LLM reviewer (`action`: `plan`/`run`/`if_needed`/`start`/`status`) | Only `codex` and `claude` allowed (`command` rejected); `execute=False` default; always `authority="candidate_only"`; workdir restricted to `SEMANTIC_GUARD_WORKDIR_ROOTS` |
 | `acceptance_packet` | Build/validate `semantic-guard-acceptance-packet/v2` or retrieve closed v2 JSON schemas | `build` always leaves `final_human_decision.status="pending"`; `validate` enforces digest and actor/time/rationale when decided |
 
+## Running `audit_claims`
+
+Pick a `kind` and pass a JSON object as `payload`. For a Japanese decision, use
+`{"kind":"claim_scope","payload":{"text":"提案pを採る。"}}`. You can also pass
+the parsed object from a linked example as `payload`.
+The files travel with the skill in `examples/`. The CLI examples in the guides
+assume a repository checkout.
+
+| `kind` | Input | Where to read the answer |
+| --- | --- | --- |
+| `claim_scope` | Japanese decisions as `{"text":"…"}`, [votes and a withdrawal](../examples/withdrawal.json) or [dependent claims](../examples/dependent-claims.json) | [Decision history, changes and affected claims](claim-scope.md) |
+| `production` | [Survey wording](../examples/survey.json), [shared tally](../examples/shared-origin.json) or [notice](../examples/notice.json) | [Changed axes, sources and uses](production.md) or [condition checks](production-conditions.md) |
+| `invalidation` | An edge list and starting IDs, as below | `governance.invalidated_targets` |
+
+For example, these are the complete MCP arguments for `audit_claims`.
+
+```json
+{
+  "kind": "invalidation",
+  "payload": {"edges": [["spec", "plan"], ["plan", "diff"]], "changed": ["spec"]}
+}
+```
+
+The equivalent CLI call takes just the inner object as JSON.
+
+```sh
+uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}'
+```
+
+The result includes `spec`, `plan` and `diff`. Inspect `ob.invalidation.formal-proof`
+in `obligations`. The Python fallback can list all three while that obligation is
+`unproved`.
+
+### Checking the result
+
+1. For file input, use `--file path.json`. For standard input, omit both `--text`
+   and `--file`. In this version `--file -` looks for a file named `-`.
+   Files and stdin take one JSON object. Only `claim_scope --text` also accepts
+   inline Japanese decisions. JSON objects, arrays and quoted JSON strings use
+   strict JSON processing. A malformed object exits `2`.
+2. For a Japanese decision or annotated `reviews`, examine `ev.nlp.decision-source`.
+   An annotation mismatch blocks the affected submission before replay. A
+   `source_check_withheld` reason explains the missing Lean result. For a
+   completed `claim_scope` or `production` replay, find `tier="formal_lean"` in `evidence`
+   and read that item's `metadata.kernel_output`. A `warn` with formal evidence
+   can be the expected result of a check, as in the shared tally example.
+3. If `obligations` instead reports `unproved` with `reason="formal_kernel_unavailable"`,
+   run `uv run --locked semantic-guard kernel-build` with Lean 4.36.0 and try a
+   supplied example. A kernel execution error can produce the same reason as an
+   unavailable toolchain. If the example works, compare the fields and types of
+   your input with the example. For decision inputs, `kernel_execution_failed`
+   identifies an execution failure after source comparison.
+4. Check `disposition` and the detailed result even on exit `0`. The default
+   `--fail-on never` leaves the exit status at zero for a returned warning.
+   Human acceptance stays pending.
+
 ## Closed v2 Schemas
 
 - `audit-envelope` → `semantic-guard-audit/v2`

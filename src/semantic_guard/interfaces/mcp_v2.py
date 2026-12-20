@@ -163,7 +163,9 @@ def audit_claims(
     use_lean: bool = True,
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
-    """Run claim_scope, production, or invalidation checks using the unified Lean 4 kernel (fail-closed if unavailable)."""
+    """Run claim_scope, production or invalidation. For claim_scope use payload={"text": "提案pを採る。"}
+    or supply structured reviews. Japanese source readings are NLP signals, separate from Lean replay.
+    """
     if kind == "claim_scope":
         return audit_claim_scope_v2(payload, force_source=force_source, recorded_at=recorded_at)
     if kind == "production":

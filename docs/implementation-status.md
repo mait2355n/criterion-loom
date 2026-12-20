@@ -1,5 +1,7 @@
 # semantic-guard 実装状態
 
+> この文書は以前の版の記録。v2 の導入と操作は[現行の手引き](local-integration.md)、旧版の検証資料は[保存先](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/)を参照。
+
 ## 1.2.0.dev0 の開発面
 
 現行の開発版には、発言の対象、訂正先、根拠の重複、利用先の漏れを確かめる[二つの工程別監査](local-integration.md#主張と利用先を確かめる)がある。工程別MCPの機能は29件。基幹4件と候補3件はそれぞれ別のサーバーで提供する。Lean で確かめるのは入力された関係で、解釈の正しさや全利用先の把握は保証しない。
@@ -12,7 +14,7 @@
 候補3工具の出力契約は分離している。
 
 入口と結果の扱いは[結合版の利用手引](local-integration.md)、移植範囲と局所検証は
-[結合検証記録](../integration/verification.json)を参照する。配布と呼出経路の結合は、
+[結合検証記録](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/integration/verification.json)を参照する。配布と呼出経路の結合は、
 監査結果の意味統合、規則の人間採択、実機の運用資格又は現用MCP設定の切替を含まない。
 
 2026-10-17 の局所改良枝は、[実地標本の前向き取込](field-sample-intake.md)を追加し、
@@ -56,7 +58,7 @@ CLI `audit-direction-binding`、MCP `audit_direction_binding_tool` 及び項目�
 
 元資料は `local feature source snapshot・2b62dfa0-6d90-5c31-ae2d-34ec55c94895` から
 五ファイルだけを選択する `derived_from` とし、
-[ソース対応表](../migration/direction-binding-source-map-2026-08-23.json) にハッシュ値と
+[ソース対応表](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/migration/direction-binding-source-map-2026-08-23.json) にハッシュ値と
 移植先を固定した。`frozen legacy archive・3fd59352-b0d9-58f6-8279-9309c8960631` は
 当該 1.1.0 統合時点で変更せず、
 `candidate_ref: local vnext candidate・32646741-8cec-5fe3-b9f3-2971a8a787f0` は保留した。
@@ -186,7 +188,7 @@ SudachiDict-core 20260428、分割モード C を記録した。全56尺度語�
 `ok`、実 GiNZA は照応候補欠落を `partial`、LLM未構成を `not_configured` とし、
 既定 `assurance` は `block` した。
 
-詳細は [`local-contract-verification-2026-07-16.json`](../validation/local-contract-verification-2026-07-16.json)
+詳細は [`local-contract-verification-2026-07-16.json`](https://github.com/mait2355n/repository-tests/blob/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/validation/local-contract-verification-2026-07-16.json)
 に固定した。ただし全作業木・実行時環境・依存・未加工のログを全対象目録へ結び付けていないため、
 この観測の鮮度は `unbound` である。従って正式な基準の状態を `current` や人間受理へ
 自動昇格していない。
@@ -226,5 +228,5 @@ SudachiDict-core 20260428、分割モード C を記録した。全56尺度語�
 運用詳細は [operations.md](operations.md) を参照する。正式採用の判断は
 [canonical-promotion-decision.md](canonical-promotion-decision.md)、移行は
 [migration-v0.1.0-to-v1.0.0.md](migration-v0.1.0-to-v1.0.0.md)、正式な検証基準は
-[verification-source.json](../validation/verification-source.json) にある。日付付きの
+[verification-source.json](https://github.com/mait2355n/repository-tests/blob/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/validation/verification-source.json) にある。日付付きの
 [影響度と実行順](impact-and-execution-order-2026-07-16.md) は候補時点の歴史資料として保持する。

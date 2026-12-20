@@ -1,5 +1,7 @@
 # semantic-guard v1 基幹の運用手引
 
+> この文書は以前の版の記録。v2 の導入と操作は[現行の手引き](local-integration.md)、旧版の検証資料は[保存先](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/)を参照。
+
 開発版 `1.2.0.dev0` の工程別監査と統治付き候補は、[結合版の利用手引](local-integration.md)を参照する。
 本書の基幹監査の結果契約は保持する。日付付き `1.1.0` 証拠は当時の対象に限られる。
 
@@ -297,7 +299,7 @@ uv run --locked python scripts/validate_verification_source.py
 固定し、現ソースコードの自己申告へ循環させない。
 
 内部検証器の結果契約は
-[`verification-validation-result.schema.json`](../validation/verification-validation-result.schema.json)
+[`verification-validation-result.schema.json`](https://github.com/mait2355n/repository-tests/blob/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/validation/verification-validation-result.schema.json)
 である。公開する入出力は次の通り。
 
 - 引数の解釈まで成立した検証実行は、標準出力へ `schema_version / status / subject / execution / checks / counts / errors / limitations` を持つ JSON 一個を出す。

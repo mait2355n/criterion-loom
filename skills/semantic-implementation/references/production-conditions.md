@@ -1,80 +1,66 @@
 # Compare conditions and trace affected tasks
 
-Use the optional `chain` field of a [production check](production.md) when a
-requirement can be expressed as observable conditions. Keep an ambiguous reading
-open until its meaning is clear enough to encode. The two checks below are
-independent. Supply an empty array for the unused one.
+The request for a notice requires **both** a date and an opening time. Its
+specification permits **either**. The opening time itself has conflicting
+sources. Which notices satisfy the specification but fail the request, and
+which tasks depend on the disputed time?
 
-Save this complete input as `notice.json`. Run
-`uv run --locked semantic-guard claims --kind production --file notice.json`
-or pass the object as `payload` with `kind="production"` to `audit_claims` on
-`semantic-guard-mcp`.
+[notice.json](../examples/notice.json) places two independent checks in the
+`chain` field of a [production input](production.md). Run this command from
+the repository root with Lean 4.36.0 available.
 
-```json
-{
-  "schema_version": "production-check/v1",
-  "context": "production",
-  "phase": "decide",
-  "artifact": "notice",
-  "revision": "r1",
-  "chain": {
-    "schema": "production-chain/draft-v1",
-    "rules": [{
-      "name": "notice",
-      "fields": ["日付", "開場時刻"],
-      "request": [[1, 2]],
-      "spec": [[1], [2]],
-      "design": null,
-      "seen": null
-    }],
-    "flow": [{
-      "name": "案内",
-      "facts": [
-        {"name": "時刻", "value": "conflict"},
-        {"name": "名称", "value": "met"},
-        {"name": "地図", "value": "met"}
-      ],
-      "jobs": [
-        {"name": "案内本文", "op": "and", "left": "時刻", "right": "名称", "expected": ["時刻", "名称"]},
-        {"name": "略図", "op": "and", "left": "名称", "right": "地図", "expected": ["名称", "地図"]},
-        {"name": "冊子", "op": "and", "left": "案内本文", "right": "略図", "expected": ["名称", "時刻", "地図"]}
-      ]
-    }]
-  }
-}
+```sh
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/notice.json
 ```
 
-## Compare a request with its specification
+For MCP, pass the entire file as the `payload` object of `audit_claims` with
+`kind="production"`. The inner `chain` alone lacks the other production fields.
+See [inputs and diagnostics](mcp-contract.md#running-audit_claims).
 
-The requester wants both a date and an opening time. The specification allows
-either. In `analysis.chain.rules`, `weak-spec` includes `01` (time alone) and
-`10` (date alone). Either example satisfies the specification while failing the
-request. Check whether the difference was intended.
+This example returns `disposition="pass"` even though the specification is
+weaker than the request. Read `metadata.kernel_output.chain` in the `formal_lean`
+evidence item. The top-level production findings cover source and usage checks.
+The following answers are inside `chain`.
 
-- Number 1–10 `fields` starting at 1. A negative number negates that field.
-  Require every condition inside one group and at least one group overall.
-  Thus `[]` is impossible and `[[]]` is unconditional.
-- Supply at least one of `request`, `spec` or `design` with conditions. Set unwritten
-  stages to `null`. Set `seen` to `null` for no sample or supply one observed value
-  per field, such as `[true, null]` when only the date is known.
-- Inspect `weak-spec` and `weak-design` for counterexamples. Inspect `lost-at-spec`
-  and `lost-at-design` for options that a later stage excludes. For a partial sample,
-  check `observed` for `depends` pairs where one unknown field changes the result.
-  Confirm that the input allows those fields to vary independently in practice.
+## Which notices would slip through?
 
-## Trace the consequences for work
+In `rules[0]`, read bits in the order of `fields`. A `1` means the field is present.
 
-In `analysis.chain.flow`, the conflicting time affects the text (案内本文) and
-booklet (冊子). The map (略図) requires only the name and map data, so its value
-remains `met`.
+| Bits | Notice contains | Request `[[1, 2]]` | Specification `[[1], [2]]` |
+| --- | --- | --- | --- |
+| `00` | Neither field | Fails | Fails |
+| `01` | Time only | Fails | Meets |
+| `10` | Date only | Fails | Meets |
+| `11` | Both fields | Meets | Meets |
 
-Use `met`, `unmet`, `missing`, `unconfirmed` or `conflict` for each fact.
-Reference two earlier results by name in each job. Use `and` if both are needed
-or `or` if either suffices. For an independent comparison, supply the underlying
-fact names in `expected`, including those used through intermediate jobs.
-Omitting `expected` skips that comparison.
+The two counterexamples are `rules[0]["weak-spec"] = ["01", "10"]`.
+Check whether allowing a missing date or time was intended. Setting `spec` to
+`[[1, 2]]` removes both counterexamples.
 
-Check `reads` for direct and indirect inputs and `reasons` for facts supporting
-the outcome. A broken reference or mismatch can leave `value` null downstream.
-Keep that uncertainty visible even if `computed` contains an intermediate value.
-No job result grants permission to act.
+For another rule, name 1–10 distinct fields and number them from one. A negative
+number negates a field. Every condition in a group must hold, and at least one
+group must hold. Thus `[]` is impossible and `[[]]` is unconditional.
+
+Supply at least one of `request`, `spec` or `design` with conditions and set
+unwritten stages to `null`. Inspect `weak-design`, `lost-at-spec` and
+`lost-at-design` for further differences. Set `seen` to `null` if there is no
+sample. For a partial sample such as `[true, null]`, inspect
+`observed.request.depends` for an unknown field that can change the verdict.
+
+## Which tasks need to wait for the time?
+
+In `flow[0].jobs`, both 案内本文 (the text) and 冊子 (the booklet) have
+`value="conflict"` with `時刻` in `reasons`. 略図 (the sketch map) uses only the
+name and map data, so its value stays `met`. Correcting the specification alone
+leaves this conflict in place.
+
+- Use `met`, `unmet`, `missing`, `unconfirmed` or `conflict` for each fact.
+- Reference two earlier results by name in each job. Use `and` if both are
+  needed or `or` if either suffices. Supply the underlying fact names in
+  `expected` to compare them with `reads`, including indirect inputs.
+  Omitting `expected` skips that comparison.
+- Inspect `value`, `reasons` and `comparison` together. A broken reference or
+  mismatch may leave `value` null even when `computed` has an intermediate result.
+
+Keep `chain.schema` as `production-chain/draft-v1` for this format. To run
+only one comparison, leave the unused list (`rules` or `flow`) empty.

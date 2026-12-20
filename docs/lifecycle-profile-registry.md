@@ -1,5 +1,7 @@
 # 開発工程プロファイル登録簿の候補
 
+> この文書は以前の版の記録。v2 の導入と操作は[現行の手引き](local-integration.md)、旧版の検証資料は[保存先](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/)を参照。
+
 ## 結論
 
 `lifecycle-profile-registry/v0` は、開発の十工程に必要な意味を、値や項目を限定した候補契約として定める内部の補助契約である。
@@ -40,7 +42,7 @@ OR名の列挙だけでは足りない。検証器は、各プロファイルの
 | 検証（`verification`） | 手続が命題を `tests`、結果が命題を `supports/refutes/leaves_unproven`、証拠が結果を `observes` | 試験通過だけでは対象、正解基準、被覆、信頼、一般化の限界を十分に定められない |
 | 完了（`completion`） | 主張が検証を `aggregates`、残余事項が主張を `qualifies`、人間が判断材料を `accepts/revises/defers` | 完了報告、監査の通過又は局所試験は、人間による最終受理ではない |
 
-この表は説明用の抜き出しであり、正式な基準は [候補登録簿](../validation/lifecycle-profile-registry.candidate.json) である。
+この表は説明用の抜き出しであり、正式な基準は [候補登録簿](https://github.com/mait2355n/repository-tests/blob/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/validation/lifecycle-profile-registry.candidate.json) である。
 
 ## 権限境界
 

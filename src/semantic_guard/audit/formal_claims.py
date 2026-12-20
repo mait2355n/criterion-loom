@@ -26,6 +26,8 @@ from semantic_guard.core.models import (
 from semantic_guard.core.strict_schema import sha256_canonical
 from semantic_guard.formal import KernelError, KernelUnavailableError, run_kernel
 
+from .decision_source import SourceCheck, check_decision_sources
+
 
 def _compute_invalidation_closure(
     edges: Sequence[tuple[str, str]],
@@ -99,6 +101,52 @@ def _unavailable_envelope(
     )
 
 
+_CLAIM_DESCRIPTION = "Claim withdrawals, corrections, and references must remain formally consistent."
+_READING_LIMIT = (
+    "Japanese source alignment is a bounded NLP signal. Lean checks the supplied transitions, "
+    "not the interpretation, speaker identity or completeness of the source."
+)
+
+
+def _no_decision_replay(
+    subject: SubjectRef, check: SourceCheck, reason: str, recorded_at: str | None
+) -> dict[str, Any]:
+    """Keep text evidence available without attributing a decision to a failed replay."""
+    unknowns = list(check.unknowns())
+    if check.can_replay:
+        unknowns.append(
+            UnknownItem(
+                unknown_id="unknown.claim-scope.replay",
+                question="Can the decision program be checked by the pinned Lean kernel?",
+                reason=reason,
+                blocking=True,
+                owner="operator",
+                related_obligation_ids=("ob.claim-scope.formal-check",),
+            )
+        )
+    return build_audit_envelope(
+        audit_kind="claim-scope",
+        subject=subject,
+        evidence=(check.evidence(),),
+        obligations=(
+            ObligationVerdict(
+                obligation_id="ob.claim-scope.formal-check",
+                description=_CLAIM_DESCRIPTION,
+                state=ObligationState.UNPROVED,
+                finality=Finality.PROVISIONAL,
+                required_min_tier=EvidenceTier.FORMAL_LEAN,
+                blocking=True,
+                reason=reason,
+            ),
+            check.obligation(),
+        ),
+        findings=check.findings(),
+        unknowns=unknowns,
+        limitations=(_READING_LIMIT, "No decision replay is available for this input."),
+        recorded_at=recorded_at,
+    )
+
+
 def audit_claim_scope_v2(
     payload: Mapping[str, Any],
     *,
@@ -107,28 +155,43 @@ def audit_claim_scope_v2(
     elan_home: Path | None = None,
     recorded_at: str | None = None,
 ) -> dict[str, Any]:
-    """Run ``claim_scope`` on the unified Lean 4 kernel and return a v2 envelope."""
+    """Check the source of decision frames, then replay using the unified Lean kernel."""
+    check = check_decision_sources(payload)
+    digest = sha256_canonical(dict(payload))
+    subject = SubjectRef(
+        subject_id=f"claim-scope.{digest[:24]}",
+        subject_kind="claim-scope",
+        digest=ContentDigest(value=digest),
+    )
+    if check is not None and not check.can_replay:
+        return _no_decision_replay(subject, check, "source_check_withheld", recorded_at)
     try:
         res = run_kernel(
             "claim_scope",
-            payload,
+            {"reviews": check.reviews} if check is not None else payload,
             force_source=force_source,
             cache_root=cache_root,
             elan_home=elan_home,
         )
-    except (KernelUnavailableError, KernelError):
+    except KernelError as error:
+        if check is not None:
+            reason = (
+                "formal_kernel_unavailable"
+                if isinstance(error, KernelUnavailableError)
+                else "kernel_execution_failed"
+            )
+            return _no_decision_replay(subject, check, reason, recorded_at)
         return _unavailable_envelope(
             audit_kind="claim-scope",
             subject_kind="claim-scope",
             payload=payload,
             obligation_id="ob.claim-scope.formal-check",
-            description="Claim withdrawals, corrections, and references must remain formally consistent.",
+            description=_CLAIM_DESCRIPTION,
             reason="formal_kernel_unavailable",
             recorded_at=recorded_at,
         )
 
     out = res.output
-    digest = sha256_canonical(dict(payload))
     ev = EvidenceItem(
         evidence_id="ev.lean.claim-scope",
         tier=EvidenceTier.FORMAL_LEAN,
@@ -146,12 +209,17 @@ def audit_claim_scope_v2(
         for item in (out.get("claims") or ())
         if isinstance(item, Mapping) and item.get("state") == "uncertain"
     ]
-    if "reviews" in out and isinstance(out["reviews"], list):
-        for rev in out["reviews"]:
-            if isinstance(rev, Mapping):
-                if rev.get("consistent") is False:
-                    consistent = False
-                held_items.extend(rev.get("held") or ())
+    # Interpret Lean's per-edition assessments, including subjects omitted
+    # from the caller's projection. An explicit hold is a valid reading.
+    conflicts = disputes = partial = 0
+    for rev in out.get("reviews") or ():
+        if rev.get("consistent") is False:
+            consistent = False
+        held_items.extend(rev.get("held") or ())
+        partial += rev.get("through_end") is False
+        for row in rev.get("assessments") or ():
+            conflicts += "conflict" in row["reasons"]
+            disputes += "differentMatter" in row["reasons"]
 
     findings: list[AuditFinding] = []
     unknowns: list[UnknownItem] = []
@@ -160,7 +228,6 @@ def audit_claim_scope_v2(
     if not consistent or broken_links:
         state = ObligationState.REFUTED
         finality = Finality.TERMINAL
-        disposition = Disposition.BLOCK
         findings.append(
             AuditFinding(
                 finding_id="finding.claim-scope.inconsistent",
@@ -173,61 +240,77 @@ def audit_claim_scope_v2(
                 needs_human_decision=True,
             )
         )
-    elif held_items or uncertain_claims:
+    elif held_items or uncertain_claims or conflicts or partial:
         state = ObligationState.UNPROVED
         finality = Finality.PROVISIONAL
-        disposition = Disposition.WARN
-        unknowns.append(
-            UnknownItem(
-                unknown_id="unknown.claim-scope.ambiguous-target",
-                question="Which prior statement or subject is the intended target of the withdrawal/correction?",
-                reason=f"held={len(held_items)}, uncertain={len(uncertain_claims)}",
-                blocking=True,
-                owner="human",
-                related_obligation_ids=("ob.claim-scope.formal-check",),
+        questions = []
+        if partial:
+            questions.append(("partial-history", "Is the remainder of the decision history available?"))
+        if conflicts:
+            questions.append(
+                (
+                    "conflicting-votes",
+                    "Which of the opposing current decisions applies to the same subject and version?",
+                )
             )
-        )
+        if held_items or uncertain_claims:
+            questions.append(
+                (
+                    "ambiguous-target",
+                    "The ordinal and description disagree. Which decision and edition were intended?"
+                    if disputes
+                    else "Which prior statement or subject is the intended target of the withdrawal/correction?",
+                )
+            )
+        for kind, question in questions:
+            unknowns.append(
+                UnknownItem(
+                    unknown_id=f"unknown.claim-scope.{kind}",
+                    question=question,
+                    reason=f"held={len(held_items)}, uncertain={len(uncertain_claims)}, conflicts={conflicts}, partial={partial}",
+                    blocking=True,
+                    owner="human",
+                    related_obligation_ids=("ob.claim-scope.formal-check",),
+                )
+            )
         human_decisions.append(
             HumanDecisionItem(
                 decision_id="decision.claim-scope.clarify-target",
-                prompt="Confirm the exact target of each held or uncertain claim update.",
+                prompt=" ".join(question for _, question in questions),
                 options=("clarify_target", "defer"),
-                reason="Multiple or incomplete candidates detected by the Lean kernel.",
+                reason="Multiple or incomplete candidates in the replayed history.",
                 blocking=True,
             )
         )
     else:
         state = ObligationState.SATISFIED
         finality = Finality.TERMINAL
-        disposition = Disposition.PASS
 
+    formal = ObligationVerdict(
+        obligation_id="ob.claim-scope.formal-check",
+        description=_CLAIM_DESCRIPTION,
+        state=state,
+        finality=finality,
+        required_min_tier=EvidenceTier.FORMAL_LEAN,
+        blocking=True,
+        supporting_evidence_ids=(ev.evidence_id,) if state == ObligationState.SATISFIED else (),
+        contradicting_evidence_ids=(ev.evidence_id,) if state == ObligationState.REFUTED else (),
+        reason="consistent" if state == ObligationState.SATISFIED else state.value,
+    )
+    if check is not None:
+        unknowns.extend(check.unknowns())
     return build_audit_envelope(
         audit_kind="claim-scope",
-        subject=SubjectRef(
-            subject_id=f"claim-scope.{digest[:24]}",
-            subject_kind="claim-scope",
-            digest=ContentDigest(value=digest),
-        ),
-        obligations=(
-            ObligationVerdict(
-                obligation_id="ob.claim-scope.formal-check",
-                description="Claim withdrawals, corrections, and references must remain formally consistent.",
-                state=state,
-                finality=finality,
-                required_min_tier=EvidenceTier.FORMAL_LEAN,
-                blocking=True,
-                supporting_evidence_ids=(ev.evidence_id,) if state == ObligationState.SATISFIED else (),
-                contradicting_evidence_ids=(ev.evidence_id,) if state == ObligationState.REFUTED else (),
-                reason="consistent" if state == ObligationState.SATISFIED else state.value,
-            ),
-        ),
-        evidence=(ev,),
+        subject=subject,
+        obligations=(formal, check.obligation()) if check is not None else (formal,),
+        evidence=(ev, check.evidence()) if check is not None else (ev,),
         findings=findings,
         unknowns=unknowns,
         human_decisions_required=human_decisions,
-        disposition=disposition,
         limitations=(
-            "Lean verifies supplied relations and references only; it does not establish factual truth of source documents.",
+            _READING_LIMIT
+            if check is not None
+            else "Lean verifies supplied relations and references only; it does not establish factual truth of source documents.",
         ),
         recorded_at=recorded_at,
     )

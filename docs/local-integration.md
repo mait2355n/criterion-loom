@@ -1,18 +1,39 @@
-# ローカル統合・エージェント接続ガイド（v2）
+# Criterion Loom の導入と使い方
 
-`semantic-guard 2.0.0.dev0`（Criterion Loom v2）は、旧 `v1` / `workflow` / `vnext` の複数契約を整理し、**単一エンベロープ契約（`semantic-guard-audit/v2`）・単一 CLI（`semantic-guard`）・単一 MCP サーバー（`semantic-guard-mcp`、8 ツール）・単一 Lean 4.36.0 カーネル（`kernel/`、287 定理）** に統合した。
-
-移行経緯と保持した原則は [v2-migration-and-preserved-principles.md](v2-migration-and-preserved-principles.md)、MCP 契約詳細は [mcp-contract.md](../skills/semantic-implementation/references/mcp-contract.md) を参照。
+[日本語の概要](../README.ja.md) · [English](getting-started.md) · [MCP の入出力](../skills/semantic-implementation/references/mcp-contract.md)
 
 ## 1. セットアップと検証
 
-必要なのは Python 3.11+ と `uv`（Lean 4.36.0 と SudachiPy は用途に応じて任意導入）。
+### コマンドを入れて使う
+
+Git と uv を用意し、[インストール手順](../README.ja.md#インストール)に従う。`semantic-guard` と `semantic-guard-mcp` が使えるようになる。コマンドの場所は `uv tool dir --bin` で確認できる。
+
+`semantic-guard --version` で版を表示できる。導入したスキーマや Lean の原稿を確かめたい場合は `semantic-guard verify` を実行する。全体の `ok` が `true` なら、この構成確認は成功している。Lean のコンパイルや回帰試験は行わず、外部のデータも取得しない。
+
+### 追加機能
+
+日本語の形態素解析を使う場合は、通常のインストールの代わりに次を実行する。
 
 ```sh
-uv sync --locked
-uv run --locked semantic-guard --version
-uv run --locked semantic-guard verify --fixtures --metamorphic
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git"
 ```
+
+係り受け解析も使う場合は `[nlp-ja,nlp-ja-dependency]` に替える。すでに uv で導入したツールの構成を変更するときは `uv tool install` に `--reinstall` を加える。判断履歴の形式検査には Lean 4.36.0 と付属の Lake を用意する。
+
+### ソースを手元に置いて使う
+
+スキルや入力例をまとめて使う場合は、このリポジトリだけを取得する。
+
+```sh
+git clone https://github.com/mait2355n/criterion-loom.git
+cd criterion-loom
+uv sync --locked --python 3.13
+uv run --locked semantic-guard --version
+```
+
+以下の `uv run --locked` で始まる例はリポジトリの直下で実行する。ツールとしてインストール済みなら、その例の `semantic-guard` から後ろを直接実行できる。入力ファイルには実際の保存先を指定する。
+
+### 終了コード
 
 | 終了コード | 意味 |
 | --- | --- |
@@ -21,37 +42,218 @@ uv run --locked semantic-guard verify --fixtures --metamorphic
 | `2` | 引数不正、壊れた JSON、改ざん済みレシート、認識論的不変条件違反 |
 | `3` | 監査 JSON 出力完了かつ `disposition` が `--fail-on`（`warn` / `block`）に到達 |
 
+<a id="cli"></a>
+
 ## 2. 単一 CLI（`semantic-guard`）
 
 ```sh
 # 仕様・要求・方向拘束監査
-uv run --locked semantic-guard spec --mode direction_binding \
+uv run --locked --extra nlp-ja semantic-guard spec --mode direction_binding \
   --text '横一列で、Aの次の項目はどれですか？' --morphology sudachi --fail-on warn
 
-# 計画監査・実 git diff 監査
+# 計画書を plan.md に保存した場合の計画監査と、作業中の差分の監査
 uv run --locked semantic-guard plan --file plan.md
-uv run --locked semantic-guard change --repo-root . --scope src/ --scope tests_v2/
-
-# 改ざん検知付き実行レシート生成と完了監査（自己申告のみでは block）
-uv run --locked semantic-guard exec --out receipt.json -- python -m unittest discover -s tests_v2
-uv run --locked semantic-guard completion --text 'テスト成功。残余リスク: なし。' \
-  --receipt receipt.json --require-receipt --fail-on block
-
-# 統合 Lean 4.36.0 カーネルによる主張撤回・共通転記元・失効伝播
-uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
-uv run --locked semantic-guard claims --kind production --file event.json
-uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}'
+uv run --locked semantic-guard change --repo-root . --scope src/ --scope docs/
 ```
 
-Lean 4.36.0（`elan` 管理、`~/.elan` または `ELAN_HOME`）を導入済みなら、カーネルをローカルビルドできる。未導入環境では `claim_scope` / `production` は fail-closed で `unproved` / `warn` を返し、`invalidation` は Python BFS ミラーを使いつつ `ob.invalidation.formal-proof` を `unproved` のまま残す。
+### 実行記録を渡す
+
+空の作業ディレクトリで、まず導入したコマンドの版を調べ、その記録を完了報告と一緒に監査する。
+
+```sh
+semantic-guard exec --out receipt.json -- semantic-guard --version
+semantic-guard completion --text "導入した版を確認した。" --receipt receipt.json --require-receipt
+```
+
+`obligations` から `ob.completion.observed-execution` を探す。有効な成功記録があると `state` は `satisfied` になる。実行の裏付けがあっても、どの版が必要だったかなど報告の内容に不足があれば全体の判定は `block` になり得る。
+
+`--` に続くコマンドは実際に実行される。記録には作業場所、引数、出力の抜粋が入るため、外部に渡す前に内容を確認する。
+
+### 方向の指定を比べる
+
+形態素解析を導入した環境で、次の二つの文を比べる。
+
+```sh
+semantic-guard spec --mode direction_binding --morphology sudachi --text "横一列で、Aの次の項目はどれですか？"
+semantic-guard spec --mode direction_binding --morphology sudachi --text "横一列を左から右へ辿るとき、Aの次の項目はどれですか？"
+```
+
+一つ目では向きの指定を見つけられず、判定は `warn` となる。`findings[].spans` で、どの部分が対象になったかを確かめられる。二つ目では「左から右へ」が結び付き、この検査は `pass` になる。指定された向きがその問題に適しているかは別途判断する。
+
+### 方向の判定を保留した場合
+
+「横一列を『左から右へ』辿るとき、Aの次の項目はどれですか？」では、括弧の使い方によって読みが分かれる。
+CLI の `spec --mode direction_binding` と MCP の `audit_spec` は、保留理由を `unknowns[].reason` に残す。
+該当する原文は、`metadata.unknown_id` がその `unknown_id` と一致する `evidence` の項目に入る。次はその抜粋。
+
+```json
+{
+  "span": {
+    "start": 0,
+    "end": 29,
+    "excerpt": "横一列を『左から右へ』辿るとき、Aの次の項目はどれですか？"
+  },
+  "metadata": {"unknown_id": "unknown.direction.indeterminate"}
+}
+```
+
+位置は正規化前の本文の先頭を 0 とする Unicode 符号位置で、`end` は範囲に含めない。同じ文が二度出れば、別々の位置を返す。
+本文中の該当箇所を特定できない場合は、抜粋を付けない。補足だけに現れる問いや文書全体を代用しない。
+
+この保留は `warn` で、方向の有無は未確定のまま。原文は方向を確定する根拠に数えない。
+`unknowns[].owner` は `unassigned`、`human_decisions_required` は空で、解釈の仕方や次の行動は指定しない。
+監査の最終受入は引き続き `pending` となる。
+
+### 主張と利用先を確かめる
+
+「提案pを採る。提案qを採る。二つ目の決定を撤回する。」と書かれていたら、どちらの決定が残るか。
+`claim_scope` には、この日本語をそのまま渡せる。
+
+Lean 4.36.0 を用意し、リポジトリの直下で次のコマンドを実行する。
+`kernel-build` は実行ファイルを作って保存する。`elan` で導入した場合は `~/.elan` または `ELAN_HOME` に指定した場所を参照する。
 
 ```sh
 uv run --locked semantic-guard kernel-build
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
 ```
+
+MCP の `audit_claims` には次の引数を渡す。
+
+```json
+{
+  "kind": "claim_scope",
+  "payload": {"text": "提案pを採る。提案qを採る。二つ目の決定を撤回する。"}
+}
+```
+
+`evidence` の各項目は `tier` で見分ける。
+
+| `tier` | 読む欄 | この例で分かること |
+| --- | --- | --- |
+| `nlp_signal` | `metadata.reviews[0].frames` | 日本語の解析規則が二つの採用と一つの撤回を拾う。最後の `ordinal` は `2`。 |
+| `formal_lean` | `metadata.kernel_output.reviews[0]` | その読み方で履歴をたどると、`slots` で `p` が `current`、`q` が `withdrawn` になる。 |
+
+`decisions` で `q` の `sign` は `null` になる。`assessments` では `verdict="unknown"`、`reasons=["withdrawn"]` となる。
+採用を撤回しただけで、不採用の判断は生じない。
+
+### 番号と案名が食い違うとき
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。提案rを採る。二つ目の提案pを撤回する。'
+```
+
+「二つ目」は q、案名は p を指す。原文にこの食い違いがあるので結果は `warn` になる。
+`metadata.kernel_output.reviews[0]` の `links[3].basis` に両方の参照先が残り、どの採用も取り消されない。
+原文の「二つ目」は判断を1から数える。`basis` の番号は、引用なども含む `nlp_signal` の `metadata.reviews[0].frames` を0から数える。
+
+| 案 | `assessments[].verdict` | `reasons` | `basis` |
+| --- | --- | --- | --- |
+| p | `held` | `["differentMatter"]` | `[0, 3]` |
+| q | `held` | `["differentMatter"]` | `[1, 3]` |
+| r | `accepted` | `[]` | `[2]` |
+
+共通語彙の採否規則は、同じ話者について、案と文案（`target_kind`）、識別子（`subject`）、版（`version`）、明記された用途（`purpose`）を区別して使う。
+たとえば「文案pを採る」「表紙には提案pを採る」は、用途を限らない提案pの採用欄には移さない。版の `0` は版の指定がないことを表す。
+対象の同一性や話者の本人性、実行権限はこの検査では確定しない。
+
+| 発言や資料の状態 | 結果の読み方 |
+| --- | --- |
+| 「提案pを保留する」 | `held` と `explicit_hold`。本人が保留を表明したと読める。履歴の照合は `pass` になり得る。 |
+| 「一つ目の決定を保留に訂正する」 | 一件目の判断を保留に改める。この訂正を撤回しても訂正前の採用は復活しない。 |
+| 「やっぱり後のほうはナシで」 | `held` と `unresolved`。何を変えるか読み取れず確認が要る。 |
+| 同じ対象に採用と不採用が残る | `conflict`。両方の根拠を残す。 |
+| 資料の続きが未読 | `{"text":"提案pを採る。","through_end":false}` を渡すと `unconfirmed` になり、履歴だけが残る。注釈つきなら各 `reviews[]` に指定する。 |
+
+`through_end` を省くと、渡した本文の末尾までを対象に判定する。外部の資料がすべて揃っているかは別途確認する。
+
+### 原文と注釈を照合する
+
+[同じ発言に注釈を付けた例](../skills/semantic-implementation/examples/withdrawal.json)でも試せる。
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/withdrawal.json
+```
+
+原文の全体から発言を読み直し、順番、引用範囲、話者の扱い、操作、対象、採否、版、番号などを注釈と照合する。
+同じ話者が続く場合、資料をまたいだ前置きや後から付けた条件も読む。
+
+| 試す変更 | 結果 |
+| --- | --- |
+| 原文は「二つ目」のまま、最後の注釈の `ordinal` だけを `1` にする | `block`。`claim_scope.source_mismatch` が出る。食い違った注釈での履歴の計算は行わない。 |
+| 原文だけを入力し、末尾を「一つ目の決定を撤回する。」に替える | `p` の決定を撤回し、`q` の支持が残る。 |
+| 原文だけを入力し、末尾を「やっぱり後のほうはナシで。」に替える | `warn`。どの判断をどう変えるかは保留する。 |
+
+最初の例では `nlp_signal` の `metadata.issues` に `field="ordinal"`、`expected=2`、`supplied=1` が残る。
+`start=14`、`stop=26` は原文の三文目に当たる。文字位置は Unicode の符号位置を 0 から数え、末尾の `stop` は含めない。
+
+この読み取りは `p` や `plan-2` のような英数字の識別子を使った日本語の採否表現に対応する。単純な採否・保留・撤回・訂正は、別の規則でも語句を照合する。全体をこの規則で照合できた履歴の番号は `metadata.literal_reviews` に残る。
+読み方の妥当性、話者の本人性、元の記録に欠落がないかは別に確かめる。`events` 形式の履歴と `production` には従来どおり構造化した入力を渡す。
+
+### 出所の重なりと転記先の漏れを調べる
+
+[転記の入力例](../skills/semantic-implementation/examples/shared-origin.json)では、集計表と照合用の控えが同じ集計記録を使っている。
+また、ウェブサイトの数字を看板にも載せたのに、転記先の一覧はサイトで途切れている。
+
+```sh
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/shared-origin.json
+```
+
+この例で期待する判定は `warn`。`findings[].rule_id` に `production.usage.missing` と `production.origin.shared` が並ぶ。
+`metadata.kernel_output` にある `claims[0].checks[0].roots` から共通の出所 `ticket` を、
+`usage.missing` から一覧にない転記 `["web", "sign"]` を確認できる。
+
+### 同じ形式で別の例を試す
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/dependent-claims.json
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/survey.json
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/notice.json
+```
+
+| 入力例 | `metadata.kernel_output` で確かめること |
+| --- | --- |
+| [撤回後の案内文](../skills/semantic-implementation/examples/dependent-claims.json) | `claims` では「駅から五分」の根拠 `near` が `withdrawn` になり、それを使った案内文 `guide` が `affected` になる。 |
+| [アンケートの母集団](../skills/semantic-implementation/examples/survey.json) | 「回答した来場者」が「来場者全員」に変わったため、`changed_axes` に `scope` が残る。全員に当てはまるかは元の調査で確かめる。 |
+| [日付と開場時刻](../skills/semantic-implementation/examples/notice.json) | 要求では両方が必要だが、仕様は片方だけでも満たせる。`chain.rules[0]["weak-spec"]` に時刻だけの `01` と日付だけの `10` が出る。`chain.flow[0].jobs` では時刻の不一致が案内本文と冊子に及び、略図には及ばない。 |
+
+この3例の全体判定はいずれも `pass`。変更箇所や反例は上表の欄に残る。
+`acceptance.status` は `pending` のままで、採否は人が判断する。
+
+### CLI と MCP の入力
+
+- `claim_scope` の `--text` は日本語の採否文と JSON オブジェクトに対応する。ファイルと標準入力は UTF-8 の JSON オブジェクトを読む。標準入力を使うときは `--file` と `--text` を両方省く。`--file -` は `-` という名前のファイルを開く。
+- MCP では `kind` と `payload` を渡す。`payload` には `{"text":"提案pを採る。"}` か、目的に合う JSON ファイルの中身を入れる。付属スキルの `examples/` に各例がある。
+- 日本語原文は1資料1,200文字まで。注釈形式は合計8,192文字、64資料、32件の検査までで、1件あたり発言と対象をそれぞれ128件まで指定できる。入力形式の誤りや上限超過では CLI が終了コード `2` を返す。
+
+`ob.claim-scope.formal-check` が `unproved` なら `reason` を見る。`source_check_withheld` は注釈が原文と食い違ったか、照合しきれずに計算を見送った場合。`formal_kernel_unavailable` は Lean を使えない場合、`kernel_execution_failed` は計算が失敗した場合に出る。
+`production` は入力形式の不一致でも `formal_kernel_unavailable` が出る場合がある。まず同梱例で `formal_lean` が得られるか確かめる。
+終了コードだけでは検査の成否を区別できない。`--fail-on warn` を付けると、警告または停止の判定では JSON の出力後に `3` で終了する。
+
+### 変更が及ぶ工程をたどる
+
+```sh
+uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}'
+```
+
+`governance.invalidated_targets` に `spec`、`plan`、`diff` が含まれる。
+Lean が使えない場合も Python が依存先を列挙する。そのとき `ob.invalidation.formal-proof` は `unproved` となる。
+
+<a id="mcp"></a>
 
 ## 3. エージェント別の MCP・Skill 接続
 
 単一サーバー `semantic-guard-mcp`（stdio、8 ツール）と付属スキル [skills/semantic-implementation/](../skills/semantic-implementation/SKILL.md) を組み合わせて使う。`skills/semantic-implementation/agents/openai.yaml` は Codex 用のメタデータで、MCP サーバー名 `semantic_guard` を参照する。
+
+ツールとしてインストールした場合は `semantic-guard-mcp` を標準入出力で起動する。端末以外のクライアントで実行ファイルを見つけられない場合は、`uv tool dir --bin` に表示されるディレクトリから絶対パスを指定する。
+
+```toml
+[mcp_servers.semantic_guard]
+command = "semantic-guard-mcp"
+args = []
+required = false
+```
+
+以下はソースから起動する場合の設定例。上の方式とどちらか一方を選び、パスを手元のものに替える。
 
 ### Codex（`~/.codex/config.toml` または `<project>/.codex/config.toml`）
 
@@ -110,3 +312,9 @@ claude mcp add semantic-guard -- uv --directory /absolute/path/to/criterion-loom
 - 監査エンジンと受入パケット生成（`acceptance_packet(action="build")`）は、常に `acceptance.status="pending"` / `final_human_decision.status="pending"` を保つ。
 - 日本語方向拘束監査は BOM や語中不可視文字（ZWSP 等）を正規化してから形態素解析し、公開スパンは原文座標へ復元する。
 - 旧 `0.1.0` のバイト完全な履歴は Git タグ `v0.1.0` に保存されている。
+
+## 旧版からの変更
+
+`verify --fixtures` と `verify --metamorphic` は[開発用の回帰試験](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom)に移った。旧指定は `regression_suite_moved` と移転先を返し、終了コードは `2` になる。導入先の構成を確かめる場合は `semantic-guard verify` を使う。開発時の試験と利用者向けの確認は目的が異なる。
+
+[移行経緯と継承した原則](v2-migration-and-preserved-principles.md)

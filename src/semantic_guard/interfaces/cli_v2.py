@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import sys
 from collections.abc import Sequence
@@ -139,7 +140,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_exec.add_argument("--out", type=Path, default=None, help="Optional file path to save receipt JSON.")
     p_exec.add_argument("cmd", nargs=argparse.REMAINDER, help="Command to execute after '--'.")
 
-    p_claims = sub.add_parser("claims", help="Run formal claim_scope, production, or invalidation checks.")
+    p_claims = sub.add_parser(
+        "claims",
+        help="Run formal claim_scope, production, or invalidation checks.",
+        description="Use --text with a Japanese decision for claim_scope, or a JSON object for any kind. "
+        "Files and stdin always take a JSON object.",
+    )
     p_claims.add_argument("--kind", choices=("claim_scope", "production", "invalidation"), required=True)
     _add_input_args(p_claims)
     p_claims.add_argument("--no-lean", action="store_true")
@@ -181,9 +187,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("kernel-build", help="Compile the unified Lean 4 kernel into the local cache.")
 
-    p_verify = sub.add_parser("verify", help="Verify v2 schemas, Lean kernel layout, and optional fixtures/metamorphic suites.")
-    p_verify.add_argument("--fixtures", action="store_true")
-    p_verify.add_argument("--metamorphic", action="store_true")
+    p_verify = sub.add_parser(
+        "verify",
+        help="Check installed schemas and Lean kernel files.",
+        description="Check installed schemas and Lean kernel files. No network access or Lean installation required.",
+    )
+    # Retain the previous spellings only to report where these checks moved.
+    p_verify.add_argument("--fixtures", action="store_true", help=argparse.SUPPRESS)
+    p_verify.add_argument("--metamorphic", action="store_true", help=argparse.SUPPRESS)
 
     return parser
 
@@ -212,6 +223,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 include_metamorphic=bool(args.metamorphic),
             )
             _emit_json(result)
+            if args.fixtures or args.metamorphic:
+                return EXIT_USAGE_ERROR
             return EXIT_OK if result["ok"] else EXIT_RUNTIME_ERROR
 
         if cmd == "kernel-build":
@@ -365,7 +378,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 audit_production_v2,
             )
 
-            payload = _read_json_obj(_read_text(args), is_path=False)
+            raw = _read_text(args)
+            # Preserve strict JSON handling, including duplicate-key rejection.
+            # Only an explicit --text on the decision route accepts prose.
+            if (
+                args.kind == "claim_scope"
+                and args.text is not None
+                and not raw.lstrip("\ufeff \t\r\n").startswith(("{", "[", '"'))
+                and re.search(r"[ぁ-ゖァ-ヺ一-龯]", raw)
+            ):
+                payload = {"text": raw}
+            else:
+                payload = _read_json_obj(raw, is_path=False)
             if args.kind == "claim_scope":
                 env = audit_claim_scope_v2(payload, force_source=args.force_source, recorded_at=args.recorded_at)
             elif args.kind == "production":

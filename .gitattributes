@@ -1,2 +1,6 @@
 docs/prototypes/proof-obligation-assurance-graph-charter-2026-07-16.md whitespace=-blank-at-eof
 docs/prototypes/verification-register-completeness-charter-2026-07-16.md whitespace=-blank-at-eof
+
+# Keep the vendored Lean sources byte-identical to the pinned Git blobs.
+kernel/WorkVocabulary/*.lean text eol=lf
+work-vocabulary.lock.json text eol=lf

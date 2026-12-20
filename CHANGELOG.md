@@ -4,6 +4,13 @@ All notable repository and public-contract changes are recorded here. Package ve
 
 ## [Unreleased]
 
+### Criterion Loom 2.0.0.dev0
+
+- Check Japanese decision histories against their original text. Preserve the original locations of unresolved directions and distinguish proposals, editions and purposes.
+- Share Python decision and direction rules. Bundle the selected Work Vocabulary modules and the record of their source revision.
+- Keep `semantic-guard verify` for installation checks. Regression suites, fixture data and calibration now live in [repository-tests](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). The former `--fixtures` and `--metamorphic` flags return exit code 2 with a migration link. The development helpers `semantic_guard_workflow.evaluation` and `semantic_guard_workflow.metamorphic` have moved there too.
+- Add installation guides for [English](docs/getting-started.md) and [Japanese](docs/local-integration.md) readers.
+
 ### Integration development version: 1.2.0.dev0
 
 - Added workflow-only claim and production checks for corrections, shared evidence and unlisted uses. The workflow MCP server now offers 29 tools. Existing plan, diff and artifact audits can suggest a review without loading Lean. Artifact membership accepts an optional production check tied to the submitted text.

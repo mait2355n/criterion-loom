@@ -1,0 +1,27 @@
+{
+  "reviews": [
+    {
+      "sources": [
+        {"id": "statement", "actor": "speaker", "text": "提案pを採る。提案qを採る。二つ目の決定を撤回する。"}
+      ],
+      "subjects": ["p", "q"],
+      "frames": [
+        {
+          "source": 0, "start": 0, "stop": 7, "exact": "提案pを採る。",
+          "voice": "self", "op": "vote", "subject": "p", "sign": "support",
+          "period": "current", "version": 0, "ordinal": 0, "immediate": false
+        },
+        {
+          "source": 0, "start": 7, "stop": 14, "exact": "提案qを採る。",
+          "voice": "self", "op": "vote", "subject": "q", "sign": "support",
+          "period": "current", "version": 0, "ordinal": 0, "immediate": false
+        },
+        {
+          "source": 0, "start": 14, "stop": 26, "exact": "二つ目の決定を撤回する。",
+          "voice": "self", "op": "cancel", "subject": "", "sign": "",
+          "period": "current", "version": 0, "ordinal": 2, "immediate": false
+        }
+      ]
+    }
+  ]
+}

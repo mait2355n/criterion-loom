@@ -1,73 +1,65 @@
-# Criterion Loom (`semantic-guard` v2)
+# Criterion Loom
 
-[日本語](README.ja.md) · [Migration & Preserved Principles](docs/v2-migration-and-preserved-principles.md) · [Skill](skills/semantic-implementation/SKILL.md)
+[日本語](README.ja.md) · [Documentation](docs/README.md) · [MCP tools](skills/semantic-implementation/references/mcp-contract.md)
 
 [![CI](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **Make the gap between self-reported claims and observed evidence machine-checkable.**
+When an AI agent reports that work is complete, Criterion Loom can check whether a command actually ran and whether the recorded revision matches the code you are reviewing. It also flags ambiguous requirements and changes outside the intended scope. Each audit returns JSON with findings and supporting evidence.
 
-Criterion Loom (`semantic-guard` v2) consolidates the audit engine into **one contract (`semantic-guard-audit/v2`), one CLI (`semantic-guard`), one MCP server (`semantic-guard-mcp`, 8 tools), and one unified Lean 4 kernel (`kernel/`, 287 theorems)**.
+## Install
 
-## Key Capabilities
-
-- **Receipt-backed completion audits**: `semantic-guard exec -- <cmd>` emits a SHA-256 sealed `execution-receipt/v2` (`observed_tool`). Prose self-reports alone leave execution obligations `unproved`; failed or stale-commit receipts `block`.
-- **Live `git diff` audits**: Inspects real diffs (`observed_git`) for deleted/skipped tests, stripped assertions, and out-of-scope edits.
-- **Japanese direction-binding & NLP normalization**: Normalizes BOM, invisible format characters (`Cf`), compatibility widths, and line endings before tokenization while mapping reported spans back to original coordinates.
-- **Unified Lean 4 kernel (287 theorems)**: Combines `ClaimScope` (94), `WorkVocabulary` (87), `Chain` (74), `Production` (17), and new `Epistemic` (15) libraries under `kernel/`. Fails closed (`unproved`/`warn`) when Lean 4.36.0 is unavailable.
-- **Repair-cycle integrity & lifecycle invalidation**: Blocks repairs that drop or regress obligations, and flags stale downstream stages after upstream changes.
-- **Isolated LLM review (`candidate_only`)**: Supports `codex` and `claude` (plus CLI-only `command`). Outputs never approve or clear findings.
-
-## Quick Start
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed, run this command to install the development version from GitHub in an isolated environment. Criterion Loom supports Python 3.11 and later. This example uses Python 3.13.
 
 ```sh
-git clone https://github.com/mait2355n/criterion-loom.git
-cd criterion-loom
-uv sync --locked
-
-# 1. Direction-binding ambiguity check (exits 3 on --fail-on warn)
-uv run semantic-guard spec --mode direction_binding \
-  --text '横一列で、Aの次の項目はどれですか？' \
-  --fail-on warn
-
-# 2. Capture a tamper-evident execution receipt and audit completion
-uv run semantic-guard exec --out receipt.json -- python -c "print('tests ok')"
-uv run semantic-guard completion \
-  --text 'Verified test execution. Residual risk: none.' \
-  --receipt receipt.json \
-  --require-receipt
-
-# 3. Verify schemas, Lean kernel layout, fixtures, and metamorphic checks
-uv run semantic-guard verify --fixtures --metamorphic
+uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git
 ```
 
-## MCP Server (8 Tools) + Skill Integration
+This installs the `semantic-guard` command and the `semantic-guard-mcp` server. The first example works without Lean, Japanese dictionaries, an LLM account or a separate repository checkout.
 
-Pair [skills/semantic-implementation/](skills/semantic-implementation/SKILL.md) with `semantic-guard-mcp`:
+If your terminal cannot find the command, run `uv tool update-shell` and reopen the terminal. Use `uv tool list` to check the installation.
 
-```json
-{
-  "mcpServers": {
-    "semantic-guard": {
-      "command": "uv",
-      "args": ["run", "--locked", "semantic-guard-mcp"],
-      "cwd": "/absolute/path/to/criterion-loom"
-    }
-  }
-}
+## Quick start
+
+Ask for a completion audit that requires a record of execution, then supply only a written claim.
+
+```sh
+semantic-guard completion --text "The task is complete." --require-receipt
 ```
 
-Tools: `audit_spec`, `audit_plan`, `audit_change`, `audit_completion`, `audit_claims`, `audit_repair_and_trace`, `independent_review`, `acceptance_packet`.
-See [MCP Contract](skills/semantic-implementation/references/mcp-contract.md).
+The record is deliberately missing. Look for these fields in the output.
 
-## Non-Negotiable Boundaries
+| Field | Value | Meaning |
+|---|---|---|
+| `disposition` | `block` | The claim lacks the required evidence. Whether the work happened is still unknown. |
+| `findings` | List of findings | Explains what is missing, including the required execution receipt. |
+| `acceptance.status` | `pending` | A person makes the acceptance decision. |
 
-- `disposition="pass"` is never correctness proof, security approval, or human acceptance.
-- Engine outputs always keep `acceptance.status="pending"`.
-- `self_report`, `llm_candidate`, and `nlp_signal` can never satisfy `observed_tool`, `observed_git`, or `formal_lean` obligations.
-- Historical `0.1.0` remains archived at Git tag `v0.1.0`.
+The command returns exit code `0` when it produces the audit by default. Add `--fail-on block` to return `3` when the disposition is `block`.
 
-## License
+## Choose a task
 
-[MIT License](LICENSE)
+| Goal | Where to start |
+|---|---|
+| Record a command, then audit its result | [Execution receipts](docs/getting-started.md#record-a-command) |
+| Review a requirement, plan or Git diff | [Command examples](docs/getting-started.md#inspect-a-proposed-change) |
+| Locate an ambiguous direction in Japanese text | [Japanese input and original offsets](docs/getting-started.md#japanese-input) |
+| Check withdrawals, corrections or shared sources | [Decision history](skills/semantic-implementation/references/claim-scope.md) · [Source use](skills/semantic-implementation/references/production.md) |
+| Connect an agent to the eight MCP tools | [MCP setup](docs/getting-started.md#connect-an-mcp-client) · [Companion skill](skills/semantic-implementation/) |
+
+Japanese morphology uses the `nlp-ja` extra. Dependency parsing uses `nlp-ja-dependency`. Formal replay of a decision history requires Lean 4.36.0. See [optional features](docs/getting-started.md#optional-features) for setup.
+
+An unresolved direction has a reason in `unknowns`. Where a clause can be located, its `evidence[].span` contains the original text and zero-based Unicode code point offsets with an exclusive end. The caller decides how to handle the passage.
+
+## Update or remove
+
+For the installation above, use `uv tool upgrade semantic-guard` to update or `uv tool uninstall semantic-guard` to remove it. If installation files appear to be missing, `semantic-guard verify` checks schemas and the Lean source layout. You can use the application without running a regression suite.
+
+## Further reading
+
+Criterion Loom bundles the eight [Work Vocabulary](https://github.com/mait2355n/work-vocabulary) modules it uses. See the [pinned revision](work-vocabulary.lock.json), [contributor guide](CONTRIBUTING.md) and [migration notes](docs/v2-migration-and-preserved-principles.md).
+
+A `pass` means the selected rules found no blocking condition. Interpretation of the input, the truth of a claim and human acceptance remain separate questions.
+
+[Support](SUPPORT.md) · [Security](SECURITY.md) · [MIT License](LICENSE)

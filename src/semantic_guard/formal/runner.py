@@ -178,7 +178,10 @@ def find_lean_toolchain(
             candidates.append(Path(env_elan) / "toolchains" / TOOLCHAIN_DIR_NAME / "bin")
         candidates.append(Path.home() / ".elan" / "toolchains" / TOOLCHAIN_DIR_NAME / "bin")
 
-    path_lean = shutil.which(lean_name, path=effective_env.get("PATH"))
+    # A missing PATH in an explicitly supplied environment means no PATH search.
+    # shutil.which(path=None) would consult the host process instead.
+    search_path = effective_env.get("PATH", "") if env is not None else None
+    path_lean = shutil.which(lean_name, path=search_path)
     if path_lean:
         candidates.append(Path(path_lean).resolve().parent)
 
@@ -349,8 +352,10 @@ def run_kernel(
         with tempfile.TemporaryDirectory(prefix="sg-kernel-run-") as tmp:
             work = Path(tmp)
             _materialize_sources(work, files)
+            # Build the entry module's imports. The library directories do
+            # not have matching root modules such as ClaimScope.lean.
             _execute_process(
-                [str(toolchain.lake), "build", "ClaimScope", "Production", "Chain", "Epistemic"],
+                [str(toolchain.lake), "build", "+Main"],
                 cwd=work,
                 stdin_bytes=b"",
                 timeout_seconds=max(timeout_seconds, 120.0),
@@ -385,14 +390,14 @@ __all__ = [
     "EXECUTABLE_BASENAME",
     "KERNEL_LIBRARIES",
     "KERNEL_ROOT_FILES",
+    "PINNED_LEAN_VERSION",
+    "SUPPORTED_OPERATIONS",
+    "TOOLCHAIN_DIR_NAME",
     "KernelError",
     "KernelExecutionError",
     "KernelResult",
     "KernelUnavailableError",
     "LeanToolchain",
-    "PINNED_LEAN_VERSION",
-    "SUPPORTED_OPERATIONS",
-    "TOOLCHAIN_DIR_NAME",
     "build_native_kernel",
     "cache_destination",
     "default_cache_root",

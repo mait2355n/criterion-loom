@@ -1,86 +1,65 @@
-# Criterion Loom (`semantic-guard` v2)
+# Criterion Loom
 
-[English](README.md) · [移行記録と継承原則](docs/v2-migration-and-preserved-principles.md) · [Skill](skills/semantic-implementation/SKILL.md)
+[English](README.md) · [導入と使い方](docs/local-integration.md) · [文書一覧](docs/README.ja.md)
 
 [![CI](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mait2355n/criterion-loom/actions/workflows/ci.yml)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> **自己申告と実測証拠の隔たりを、機械的に検査可能にする。**
+AIから「作業が終わった」と報告されたとき、実行記録はあるか、検査した版と手元の版は同じかを調べられる。Criterion Loom は、要求の曖昧な箇所や、Git の変更が予定した範囲を越えていないかも確認できる。結果は根拠を辿れる JSON で返る。
 
-AI エージェントと開発を進めると、事実・推測・証拠不足・人間受理の境界が会話の中に溶けて消えがちだ。
-Criterion Loom (`semantic-guard` v2) は、これを **1 つの契約（`semantic-guard-audit/v2`）・1 つの CLI（`semantic-guard`）・1 つの MCP サーバー（`semantic-guard-mcp`、8 ツール）・1 つの Lean 4 カーネル（287 定理）** に統合して検査する監査エンジンだ。
+## インストール
 
-## v2 で何ができるか
-
-- **自己申告では通さない完了監査**: `semantic-guard exec -- <cmd>` が生成した改ざん検知付き実行レシート（`observed_tool`）がない限り、報告文にどれだけ「全テスト成功」と書いても `unproved` 止まり。失敗レシートや古いコミット SHA の使い回しは `block`。
-- **実 `git diff` ベースの危険検出**: 作業ツリーの `git diff`（`observed_git`）から、テスト削除・`@unittest.skip` 注入・アサーション剥ぎ取り・宣言スコープ逸脱を自動検出して `block`。
-- **日本語の曖昧性・方向拘束監査**: 登録済みの尺度・非尺度表現に対する方向欠落・競合を検査。v2 では BOM や語中不可視文字（ZWSP）を正規化してから形態素解析し、公開スパンは原文座標へ正確に復元する。
-- **統合 Lean 4 カーネル（287 定理）**: 撤回・訂正のターゲット特定（`ClaimScope` 94 定理）、共通転記元・利用漏れ（`WorkVocabulary` / `Chain` / `Production` 178 定理）、証拠ランク上限・逆依存失効伝播（`Epistemic` 15 定理）を単一 `kernel/` に統合。Lean 未導入環境でも fail-closed で誠実に `unproved` を返す。
-- **修復検証・失効伝播・受入パケット**: 修正前後で義務を消して黙らせたら `block`。上流変更後に下流を再監査していなければ `block`。最終判断は必ず `acceptance.status="pending"` のまま人間へ渡す。
-- **隔離 LLM 査読（`candidate_only`）**: `codex` / `claude`（CLI 専用で任意 `command`）を隔離実行。出力は常に `candidate_only` で、単独承認や警告解除はできない。
-
-## 5 分で試す最短実例
-
-必要なのは Python 3.11+ と `uv`（Lean 4.36.0 と SudachiPy は用途に応じて任意導入）。
+[uv](https://docs.astral.sh/uv/getting-started/installation/) と Git があれば、次の1行で GitHub の開発版を専用の環境にインストールできる。Python 3.11 以上に対応し、この例では 3.13 を使う。
 
 ```sh
-git clone https://github.com/mait2355n/criterion-loom.git
-cd criterion-loom
-uv sync --locked
-
-# 1. 日本語の方向拘束監査（未指定なら warn と終了コード 3）
-uv run semantic-guard spec --mode direction_binding \
-  --text '横一列で、Aの次の項目はどれですか？' \
-  --fail-on warn
-
-# 2. コマンド実行を改ざん検知付きレシートへ記録し、完了監査へ渡す
-uv run semantic-guard exec --out receipt.json -- python -c "print('tests ok')"
-uv run semantic-guard completion \
-  --text 'テスト実行を確認した。残余リスク: なし。' \
-  --receipt receipt.json \
-  --require-receipt
-
-# 3. スキーマ・Lean カーネル整合性・品質検証
-uv run semantic-guard verify --fixtures --metamorphic
+uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git
 ```
 
-## MCP（8 ツール）＋ Skill 連携
+端末で使う `semantic-guard` と、AI クライアントから呼び出す `semantic-guard-mcp` が入る。下の例に Lean、日本語辞書、LLM の契約、ほかのリポジトリの取得は不要。
 
-付属の [skills/semantic-implementation/](skills/semantic-implementation/SKILL.md) と単一 MCP サーバー `semantic-guard-mcp` を組み合わせて使う。
+コマンドが見つからない場合は `uv tool update-shell` を実行して端末を開き直す。導入先を確認したいときは `uv tool list` を使う。
 
-```json
-{
-  "mcpServers": {
-    "semantic-guard": {
-      "command": "uv",
-      "args": ["run", "--locked", "semantic-guard-mcp"],
-      "cwd": "/absolute/path/to/criterion-loom"
-    }
-  }
-}
+## 最初の例
+
+実行記録を必須にして、報告文だけを渡してみる。
+
+```sh
+semantic-guard completion --text "作業は完了した。" --require-receipt
 ```
 
-| MCP ツール | 役割 |
-| --- | --- |
-| `audit_spec` | 探索・対象理解・要求/文書・決定状態・規約・所属・要求関係・方向拘束 |
-| `audit_plan` | 計画のスコープ・非目標・リスク/ロールバック・検証計画・完了証拠 |
-| `audit_change` | 実 `git diff` / 供給 diff のテスト弱体化・スコープ逸脱・差分規則 |
-| `audit_completion` | 自己申告と検証済み実行レシート（`observed_tool`）の突き合わせ |
-| `audit_claims` | Lean 4 カーネルによる主張撤回・共通転記元・逆依存失効伝播 |
-| `audit_repair_and_trace` | 修復前後の義務遷移検証（黙殺・回帰遮断）と工程間失効トレース |
-| `independent_review` | 隔離 LLM 査読（`codex`/`claude`、`candidate_only`、`command` は MCP 拒否） |
-| `acceptance_packet` | 人間最終判断パケットの生成・検証・v2 スキーマ取得 |
+この例では記録を添えていないため、結果に次の項目が出る。
 
-詳細は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
+| 項目 | 値 | 読み方 |
+|---|---|---|
+| `disposition` | `block` | 完了の裏付けが足りない。実際に作業をしたかは、この文だけでは決まらない。 |
+| `findings` | 指摘の一覧 | 必須の記録がない理由などを確認できる。 |
+| `acceptance.status` | `pending` | 受け入れるかどうかは人が決める。 |
 
-## 守るべき境界
+既定では、監査結果を出力できれば終了コードは `0`。判定が `block` のときに処理を止めたい場合は、末尾に `--fail-on block` を加えると終了コードが `3` になる。
 
-- `disposition="pass"` は「選択した規則が停止条件を検出しなかった」だけであり、正しさの保証や人間受理ではない。
-- 監査エンジン出力は常に `acceptance.status="pending"`。最終的な受理・差戻し・保留は人間が担う。
-- `self_report`・`llm_candidate`・`nlp_signal` だけでは `observed_tool`・`observed_git`・`formal_lean` 義務を満たせない。
-- 旧 `0.1.0` のバイト完全な履歴は Git タグ `v0.1.0` に保存されている。
+## やりたいことから選ぶ
 
-## ライセンス
+| やりたいこと | 入口 |
+|---|---|
+| 実際のコマンドと結果を記録し、完了報告と照らす | [実行記録と完了監査](docs/local-integration.md#実行記録を渡す) |
+| 要求や計画を点検する、Git の変更範囲を確かめる | [CLI での監査](docs/local-integration.md#cli) |
+| 日本語で指示した方向や順序の読みを調べる | [保留になった箇所の原文と位置](docs/local-integration.md#方向の判定を保留した場合) |
+| 採用・撤回・訂正を原文と照合する | [判断の履歴と共通の出所](docs/local-integration.md#主張と利用先を確かめる) |
+| Codex などから8つの機能を使う | [MCP の設定](docs/local-integration.md#mcp) · [付属スキル](skills/semantic-implementation/) |
 
-[MIT License](LICENSE)
+方向の形態素解析には `nlp-ja`、係り受け解析には `nlp-ja-dependency` を使う。判断の履歴を形式的に検査する場合は Lean 4.36.0 が必要。準備方法は[追加機能](docs/local-integration.md#追加機能)にまとめた。
+
+方向が定まらない場合、`unknowns` に理由を、対応する `evidence[].span` に原文と位置を残す。位置は先頭を0とし、終端を含めず Unicode のコードポイントで数える。保留後の扱いは受け手に委ねる。
+
+## 更新と取り外し
+
+上の方法でインストールした場合、更新は `uv tool upgrade semantic-guard`、削除は `uv tool uninstall semantic-guard`。導入したファイルを点検したいときは `semantic-guard verify` でスキーマと Lean のファイル構成を確認できる。普段の利用に試験の実行は必要ない。
+
+## 関連資料
+
+[共通語彙](https://github.com/mait2355n/work-vocabulary)のうち必要な8モジュールを同梱している。[採用した版](work-vocabulary.lock.json)と[試験・開発手順](CONTRIBUTING.md)は個別に確認できる。旧版からの変更は[移行案内](docs/v2-migration-and-preserved-principles.md)を参照。
+
+監査結果の `pass` は、調べた規則で停止条件が見つからなかったことを表す。原文の解釈、報告の真偽、人による受理は区別する。
+
+[利用上の相談](SUPPORT.md) · [セキュリティの報告](SECURITY.md) · [MIT License](LICENSE)

@@ -1,0 +1,17 @@
+{
+  "ids": [],
+  "parents": [],
+  "roots": [],
+  "unknown": [],
+  "claims": [],
+  "changed": [],
+  "outputs": [],
+  "declared": [],
+  "observed": [],
+  "probes": [],
+  "reading": [
+    {"axis": "claim", "before": ["半数が希望"], "after": ["半数が希望"]},
+    {"axis": "scope", "before": ["回答した来場者"], "after": ["来場者全員"]}
+  ],
+  "chain": null
+}

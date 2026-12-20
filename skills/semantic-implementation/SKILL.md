@@ -29,6 +29,9 @@ Prefer `semantic-guard-mcp` (8 tools) during agent sessions, and capture real co
    - Without verified `observed_tool` receipts, `ob.completion.observed-execution` stays `unproved` (or `refuted` / `block` when `require_receipt=True` / `--require-receipt`). Failed or stale-commit receipts block completion.
 5. **Trace claims, shared origins, and invalidation** → `audit_claims`
    - `kind`: `claim_scope`, `production`, or `invalidation`.
+   - For a Japanese decision, use `kind="claim_scope"` with `payload={"text":"提案pを採る。"}`. For an annotated `reviews` object, check the whole source against the frames. Inspect `ev.nlp.decision-source` for uncertain readings and mismatches. A mismatch blocks replay. Never use a suggested reading as proof of the original intent.
+   - In the Lean result, read `reviews[].assessments` by target, edition and purpose. Check `reasons` and `basis` before acting on a null sign. Distinguish an explicit hold from an unresolved reference. If the history continues beyond the supplied text, set `through_end=false` on the text input or each incomplete review.
+   - For structured inputs start with the [claim history](references/claim-scope.md), [source and usage](references/production.md) or [condition](references/production-conditions.md) examples. For these checks, read `metadata.kernel_output` in the `formal_lean` evidence item even on `pass`. See [input and failure examples](references/mcp-contract.md#running-audit_claims).
    - Runs on the unified Lean 4 kernel (`formal_lean`). If Lean 4.36.0 is unavailable, `claim_scope` and `production` fail closed (`unproved` / `warn`), and `invalidation` uses a transparent Python BFS mirror while leaving `ob.invalidation.formal-proof` as `unproved`.
 6. **Verify repairs and downstream freshness** → `audit_repair_and_trace`
    - `mode="repair"`: compares sealed `before_envelope` and `after_envelope`. Dropping an obligation (`omitted`) or regressing a satisfied one blocks the cycle.

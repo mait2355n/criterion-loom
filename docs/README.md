@@ -12,11 +12,11 @@ the repository is not authority. Links to Japanese-language detail are marked
 | If you want to… | Start with | Then read |
 | --- | --- | --- |
 | Understand the project in a few minutes | [Project overview](../README.md) | [Current public surface](../PUBLIC-SNAPSHOT.md) |
-| Run the CLI or MCP server | [Quickstart](../README.md#quickstart-one-bounded-proof) | [Operations guide](operations.md) (Japanese) |
-| Audit one structured functional requirement | [Requirement example](operations.md#要求関係入力契約) (Japanese) | [Analysis flow](operations.md#解析の流れ) (Japanese) and [CLI/result states](operations.md#終了コードと監査状態) (Japanese) |
-| Integrate an agent through MCP or the companion Skill | [Choose an interface](../README.md#choose-an-interface) | [Skill contract](../skills/semantic-implementation/references/mcp-contract.md) and [per-agent setup](local-integration.md#エージェント別の接続) and [reviewer backends](local-integration.md#外部llm査読の実行エージェント) (Japanese) |
+| Run the CLI or MCP server | [Quick start](../README.md#quick-start) | [Using the CLI and MCP](getting-started.md) |
+| Review an earlier v1 requirement record | [Requirement example](operations.md#要求関係入力契約) (Japanese) | [Analysis flow](operations.md#解析の流れ) (Japanese) and [CLI/result states](operations.md#終了コードと監査状態) (Japanese) |
+| Integrate an agent through MCP or the companion skill | [Client registration](../skills/semantic-implementation/references/mcp-contract.md#client-registration) | [MCP inputs and outputs](../skills/semantic-implementation/references/mcp-contract.md#running-audit_claims) and [per-agent setup](local-integration.md) (Japanese) |
 | Trace a correction or check the use of a claim | [Claim scope](../skills/semantic-implementation/references/claim-scope.md) | [Production review](../skills/semantic-implementation/references/production.md) and [working with explicit conditions](../skills/semantic-implementation/references/production-conditions.md) |
-| Check how reliably workflow rules are applied | [Rule application checks](local-integration.md#規則適用の機械検査) (Japanese) | [Rule catalog tests](../workflow_tests/test_rule_catalog_consistency.py) |
+| Check how reliably workflow rules are applied | [External regression suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) | [Rule catalog tests](https://github.com/mait2355n/repository-tests/blob/main/criterion-loom/workflow_tests/test_rule_catalog_consistency.py) |
 | Interpret a direction-binding result | [Direction-binding audit](direction-binding-audit.md) (Japanese) | [Implementation status](implementation-status.md) (Japanese) |
 | Audit claims about maturity or evidence | [Implementation status](implementation-status.md) (Japanese) | [Evidence and audit records](#evidence-and-audit-records) |
 | Contribute or report a problem | [Contributing](../CONTRIBUTING.md) | [Support](../SUPPORT.md) or [Security](../SECURITY.md) |
@@ -24,38 +24,22 @@ the repository is not authority. Links to Japanese-language detail are marked
 
 ## Current reference
 
-- [Integrated workflow and candidate interfaces](local-integration.md) (Japanese): development-version entry points, independent contracts, and migration limits.
+- [Install and try a command](../README.md#install) or [connect an MCP client](getting-started.md#connect-an-mcp-client).
+- [Public interface](../PUBLIC-SNAPSHOT.md) and [v2 schemas](../schemas/v2/) describe the development version.
+- [Japanese guide](local-integration.md) covers decisions, source positions and worked examples.
+- [Pinned vocabulary](../work-vocabulary.lock.json) records the exact subset of [Work Vocabulary](https://github.com/mait2355n/work-vocabulary) included in the product.
+- [Origin requirement](prototypes/origin-requirement.md) and [constitution](../constitution/semantic-guard-constitution.yaml) define the project purpose and authority boundary.
 
-These documents describe the current source line or its current reading rules.
-They do not, by themselves, establish field validity or human acceptance.
+The [implementation record](implementation-status.md), [operations guide](operations.md) and [direction-binding reference](direction-binding-audit.md) cover earlier versions. Use the v2 guides above for current commands.
 
-- [Current public surface](../PUBLIC-SNAPSHOT.md) — package identity, public
-  commands and tools, supported claims, and explicit non-claims.
-- [Implementation status](implementation-status.md) (Japanese) — implemented surfaces,
-  dated observations, open evidence, and qualification gaps.
-- [Operations guide](operations.md) (Japanese) — input boundaries, provider authority,
-  exit codes, automation, package verification, and legacy isolation.
-- [Direction-binding audit](direction-binding-audit.md) (Japanese) — meaning, state model,
-  paired fail-closed example, errors, evidence, and limits of the independent
-  1.1.0 slice.
-- [Origin requirement](prototypes/origin-requirement.md) (Japanese) — current purpose
-  authority despite its historically inherited `prototypes/` path.
-
-Machine-readable authority for field constraints lives in the
-[audit-result schema](../schemas/audit-result.schema.json),
-[direction-binding schema](../schemas/direction-binding-audit.schema.json), and
-[verification source](../validation/verification-source.json). The
-[constitution](../constitution/semantic-guard-constitution.yaml) defines the
-project-level authority boundary.
-
-## Contract and assurance design
+## Earlier contracts and assurance design
 
 The following documents describe implemented internal sidecars, candidate
 profiles, or design constraints. Unless a document explicitly says otherwise,
 their presence does not create a canonical public CLI/MCP workflow or human
 adoption.
 
-| Area | Current status | Document |
+| Area | Status at the time of the document | Document |
 | --- | --- | --- |
 | Action evidence and bounded assurance | Implemented internal sidecar; no public workflow | [Action evidence and assurance profile](action-evidence-and-assurance-profile.md) (Japanese) |
 | Lifecycle scope | Candidate; pending human adoption | [Lifecycle profile registry](lifecycle-profile-registry.md) (Japanese) |
@@ -87,7 +71,7 @@ current tree changes.
 | [Impact and execution order, 2026-07-16](impact-and-execution-order-2026-07-16.md) | Historical candidate-stage prioritization |
 
 For the verification items it declares, the structured state authority is
-[`validation/verification-source.json`](../validation/verification-source.json),
+[`validation/verification-source.json`](https://github.com/mait2355n/repository-tests/blob/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/validation/verification-source.json),
 not a convenient summary of a dated report. Its `active_draft` scope does not
 absorb every later observation or make dated 1.1.0 evidence current.
 
@@ -107,9 +91,9 @@ absorb every later observation or make dated 1.1.0 evidence current.
   is candidate material, not an adopted public workflow.
 - [Migration from 0.1.0 to 1.0.0](migration-v0.1.0-to-v1.0.0.md) explains the
   contract replacement, explicit legacy route, and non-alias boundary.
-- [`migration/migration-map.md`](../migration/migration-map.md) classifies
+- [`migration/migration-map.md`](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/migration/migration-map.md) classifies
   retained, replaced, archived, and deferred material.
-- [`legacy/semantic-guard-v0.1.0/`](../legacy/semantic-guard-v0.1.0/) is a
+- [`legacy/semantic-guard-v0.1.0/`](https://github.com/mait2355n/criterion-loom/tree/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/legacy/semantic-guard-v0.1.0/) is a
   publication-repaired archive. Its manifest points to the original Git bytes.
 
 Historical GitHub URLs are not rewritten as though an earlier event occurred
@@ -128,7 +112,7 @@ role, or content digest alone.
 | --- | --- | --- |
 | `current` | `canonical current・11c55966-ff12-50b9-b069-7bec6ed37cc4`; the repository overview and implementation status | Describes the current canonical repository boundary. A current document is not by itself field-validity or human-acceptance evidence. |
 | `reference` | `direction-binding public slice・245dad95-accf-581c-8b0a-ae1c1f557de4`; `direction-binding-audit.md` and the undated contract/design guides | Explains intended meaning and constraints. Machine schemas and verified behavior outrank explanatory prose. |
-| `evidence` | Date- and subject-bound records under `docs/audits/` and `validation/` | Supports only the recorded subject, source digest, environment, and observation time. It does not automatically describe the current tree. |
+| `evidence` | Date- and subject-bound records in `docs/audits/` and the external v1 archive | Supports only the recorded subject, source digest, environment, and observation time. It does not automatically describe the current tree. |
 | `archive` | `publication-repaired legacy archive・3fd59352-b0d9-58f6-8279-9309c8960631`; predecessor and superseded historical material | Preserved for history or explicit comparison. The historical Git anchor retains the original bytes; the readable archive includes disclosed publication repairs. It is never a transparent current fallback or truth oracle. |
 | `experimental` | `candidate_ref: local vnext candidate・32646741-8cec-5fe3-b9f3-2971a8a787f0`; prototype charters under `docs/prototypes/` except `origin-requirement.md` | Candidate material only. Do not infer adoption, migration, or canonical authority. |
 | `local-only` | `derived_from: local feature source snapshot・2b62dfa0-6d90-5c31-ae2d-34ec55c94895`; see the direction-binding source map | Exists outside the canonical repository boundary. Only explicitly selected, digest-bound sources may be integrated; no whole-root copy is authorized. |

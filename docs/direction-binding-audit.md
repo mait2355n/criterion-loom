@@ -1,5 +1,7 @@
 # 方向拘束監査の公開限定機能
 
+> この文書は以前の版の記録。v2 の導入と操作は[現行の手引き](local-integration.md)、旧版の検証資料は[保存先](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/)を参照。
+
 ## 目的
 
 この限定機能は、「A の次」のように、方向を指定しなければ結果が一意に決まらない
@@ -14,7 +16,7 @@
 
 ## 最小対照例
 
-[README の最短実例](../README.ja.md#最短実例)にある `--text` を替えると、同じ
+[方向の指定を比べる例](local-integration.md#方向の指定を比べる)にある `--text` を替えると、同じ
 「横一列で A の次を問う」表現について、方向の明示あり・なしを対照できる。
 ここで `binding` は
 `direction_binding_summary.frames[0].direction_binding` を指す。
@@ -46,7 +48,7 @@
 | `public_surfaces` | CLI `audit-direction-binding`、MCP `audit_direction_binding_tool`、スキーマ `direction-binding-audit` |
 | `output_shape` | `schema_version` を持つ直接 JSON オブジェクト。主要項目の要約は後述する |
 | `next_action` | 実務母集団、人間受理、公開索引配布及び運用採択を別々に検証する |
-| `detail_refs` | [ソース対応表](../migration/direction-binding-source-map-2026-08-23.json)、[方向拘束スキーマ](../schemas/direction-binding-audit.schema.json)、[GitHub統合証拠](audits/direction-binding-integration-2026-08-23.md) |
+| `detail_refs` | [ソース対応表](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/migration/direction-binding-source-map-2026-08-23.json)、[方向拘束スキーマ](../schemas/direction-binding-audit.schema.json)、[GitHub統合証拠](audits/direction-binding-integration-2026-08-23.md) |
 | `evidence_source` | ハッシュ値付きソース対応表、ローカル検証及びマージ SHA へ拘束した GitHub 上の CI 観測。実地妥当性又は人間受理の証拠ではない |
 | `record_time_policy` | 本資料の `recorded_on=2026-08-23` は ISO 8601 日付で時区なし。実行記録の `recorded_at` は RFC 3339 の時差付き日時 |
 | `inference_status` | ソースコード実装、選択した1.1.0配布物、実 Sudachi 222組、GitHub 統合及びマージ後の `main` CI は成立。実務妥当性、公開配布及び人間受理は未立証 |
@@ -243,7 +245,7 @@ Python 検証関数で呼出時の役割境界まで再現する場合は、結�
 この公開限定機能は `local feature source snapshot・2b62dfa0-6d90-5c31-ae2d-34ec55c94895`
 からの `derived_from` であり、同じ対象への参照ではない。選択した五つのソースだけを
 ハッシュ値で拘束し、正式な基準へ移植する。完全な対応表は
-[方向拘束のソース対応表](../migration/direction-binding-source-map-2026-08-23.json) に置く。
+[方向拘束のソース対応表](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/migration/direction-binding-source-map-2026-08-23.json) に置く。
 
 `local vnext candidate・32646741-8cec-5fe3-b9f3-2971a8a787f0` は `candidate_ref` に留め、
 1.1.0 方向拘束公開限定機能の移植元にしない。
