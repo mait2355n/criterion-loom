@@ -59,7 +59,12 @@ Pair [skills/semantic-implementation/](skills/semantic-implementation/SKILL.md) 
 ```
 
 Tools: `audit_spec`, `audit_plan`, `audit_change`, `audit_completion`, `audit_claims`, `audit_repair_and_trace`, `independent_review`, `acceptance_packet`.
-See [MCP Contract](skills/semantic-implementation/references/mcp-contract.md).
+See the [MCP contract](skills/semantic-implementation/references/mcp-contract.md).
+
+For `audit_claims`, pass a structured JSON object as `payload`. Try tracing a
+[withdrawn decision](skills/semantic-implementation/references/claim-scope.md)
+or checking [whether two records share a source](skills/semantic-implementation/references/production.md).
+Each example includes a CLI command and the fields to inspect.
 
 ## Non-Negotiable Boundaries
 

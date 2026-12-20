@@ -1,0 +1,37 @@
+{
+  "ids": [],
+  "parents": [],
+  "roots": [],
+  "unknown": [],
+  "claims": [],
+  "changed": [],
+  "outputs": [],
+  "declared": [],
+  "observed": [],
+  "probes": [],
+  "reading": [],
+  "chain": {
+    "schema": "production-chain/draft-v1",
+    "rules": [{
+      "name": "notice",
+      "fields": ["日付", "開場時刻"],
+      "request": [[1, 2]],
+      "spec": [[1], [2]],
+      "design": null,
+      "seen": null
+    }],
+    "flow": [{
+      "name": "案内",
+      "facts": [
+        {"name": "時刻", "value": "conflict"},
+        {"name": "名称", "value": "met"},
+        {"name": "地図", "value": "met"}
+      ],
+      "jobs": [
+        {"name": "案内本文", "op": "and", "left": "時刻", "right": "名称", "expected": ["時刻", "名称"]},
+        {"name": "略図", "op": "and", "left": "名称", "right": "地図", "expected": ["名称", "地図"]},
+        {"name": "冊子", "op": "and", "left": "案内本文", "right": "略図", "expected": ["名称", "時刻", "地図"]}
+      ]
+    }]
+  }
+}

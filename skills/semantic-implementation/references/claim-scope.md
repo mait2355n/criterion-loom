@@ -1,137 +1,89 @@
-# Trace a correction or withdrawal
+# Trace a decision or a withdrawal
 
-Use the workflow check to find the statement that changed and work that relied on it.
-Keep a definition, a report about the world, a question, a proposal, a decision, and
-permission to act separate. Withdrawing a statement leaves its opposite undecided.
+Use `claim_scope` to check the consequences of a proposed reading. For “withdraw the
+second decision”, supply the original words and mark the decisions in order. To
+find work that depends on a withdrawn claim, supply the claims and their dependencies.
 
-## Start with the words
+Run the commands from the repository root with Lean 4.36.0 available. For MCP, call
+`audit_claims` with `kind="claim_scope"` and the **contents** of the linked JSON file
+as the `payload` object. A path, a bare sentence and a lone `{"text": "..."}` do not
+supply the annotations these examples require. See [inputs and diagnostics](mcp-contract.md#running-audit_claims).
 
-Run from the repository root with the [local Lean prerequisite](../SKILL.md).
-On `semantic-guard-mcp`, call `audit_claims` with `kind="claim_scope"` and a single
-`payload` object such as `{"text":"提案pを採る。提案qを採る。二つ目の決定を撤回する。"}`.
+## Which decision was withdrawn?
+
+> 提案pを採る。提案qを採る。二つ目の決定を撤回する。
+
+[withdrawal.json](../examples/withdrawal.json) records one reading of this passage.
+The speaker adopts `p`, adopts `q` and withdraws the second decision.
 
 ```sh
-uv run --locked semantic-guard claims --kind claim_scope \
-  --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
-uv run --locked semantic-guard claims --kind claim_scope \
-  --text '「開いてる」は営業中の意味。「近い」は駅から五分のこと。二つ目の説明を撤回する。'
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/withdrawal.json
 ```
 
-In the first example, `decision_review.decisions` retains support for `p` and gives
-`q` a null sign. Look up the original and latest frames in `decision_review.slots`.
-The withdrawal appears in the history of `q`. Inspect each frame's `voice`, reported
-speaker (`actor`), zero-based `basis` references and source slice `[start, stop)` before
-attributing a decision. A quotation or an acknowledgment alone cannot establish adoption.
-The free-text label `speaker` is local to this input.
+In `evidence`, find the entry with `tier="formal_lean"`. Read
+`metadata.kernel_output.reviews[0]` in that entry.
 
-In the second example, the remaining candidate for 「開いてる」 means “open for business”.
-The opening hours remain unknown. Read each candidate's `use`, `sign` and exact span.
-Check `rows` for the occurrence and the clause that explains it, `edits` for changes,
-and `timeline` for consistency. Keep the numbering of explanations separate from
-that of decisions. Check `issues` and `unassessed` before relying on a reading.
+| Field | Expected result | What it tells you |
+| --- | --- | --- |
+| `consistent` | `true` | The frames are in order and their quoted spans match the source. |
+| `links[2]` | `effect="cancel"`, `basis=[1]` | The third frame points back to the second vote. |
+| `slots` | `p` is `current`, `q` is `withdrawn` | The history still contains both decisions. |
+| `decisions` | `p` has `sign="support"`, `q` has `sign=null` | No current position on `q` follows from this history. |
 
-Free text is limited to 1,200 characters. The rules cover selected Japanese expressions
-for proposal decisions and four senses of 「開いてる」 (business, accepting requests,
-physical opening and vacancy). Expect `mode=reading`, `coverage=partial` and
-`answer=null`. For questions, use `review_questions` and `requirements_by_reading`
-to check the target, time and relevant context. Empty candidates leave the issue open.
+A null sign alone cannot tell you why the position is open. Check `held`, `links` and
+`slots` before reporting a withdrawal. Withdrawing support leaves rejection undecided.
 
-## Trace dependent claims
+To adapt `reviews[0]`, keep the source text and actor in `sources`, put the subjects
+you want reported in `subjects` and record each interpretation in `frames`.
 
-Save this synthetic input as `claims.json` and run
-`uv run --locked semantic-guard claims --kind claim_scope --file claims.json`.
-Use `--file -` for standard input. For MCP, pass the object itself as `payload`.
+- `source` indexes `sources` from zero. `start` and `stop` count Unicode code points from
+  zero, excluding `stop`. Copy the corresponding substring into `exact`, including
+  punctuation. For example, `[7, 14)` selects 「提案qを採る。」.
+- In this example, the first two frames are the speaker's own votes
+  (`voice="self"`, `op="vote"`). The third is `op="cancel"` with `ordinal=2`.
+  Ordinals count decisions from one. Frame references in `basis` start at zero.
+- The review follows the actor of the last source in each review. Preserve attributed speech.
+  A quoted proposal alone gives no authority to act. Check the interpretation of
+  each frame against the original wording even when `consistent` is true. If `exact` differs from the source
+  slice, this example returns `consistent=false` and `disposition="block"`.
 
-```json
-{
-  "schema_version": "claim-scope/v1",
-  "through_end": true,
-  "sources": [
-    {"id": "s_open", "actor": "user", "text": "「開いてる」は営業中の意味。"},
-    {"id": "s_near", "actor": "user", "text": "「近い」は駅から五分のこと。"},
-    {"id": "s_guide", "actor": "ai", "text": "駅から五分と案内する案。"},
-    {"id": "s_fix", "actor": "user", "text": "二つ目の説明を撤回する。"}
-  ],
-  "events": [
-    {
-      "id": "open", "source": "s_open", "span": [0, 14], "quote": "「開いてる」は営業中の意味。",
-      "act": "assert", "value": "business", "origin": "user", "writer": "user", "binding": "explicit",
-      "key": {"kind": "meaning", "subject": "open", "slot": "sense", "scope": "q1", "time": "t1", "version": 1}
-    },
-    {
-      "id": "near", "source": "s_near", "span": [0, 14], "quote": "「近い」は駅から五分のこと。",
-      "act": "assert", "value": "five_minutes", "origin": "user", "writer": "user", "binding": "explicit",
-      "key": {"kind": "meaning", "subject": "near", "slot": "sense", "scope": "q1", "time": "t1", "version": 1}
-    },
-    {
-      "id": "guide", "source": "s_guide", "span": [0, 12], "quote": "駅から五分と案内する案。",
-      "act": "infer", "value": "5min", "origin": "ai", "writer": "ai", "binding": "explicit",
-      "key": {"kind": "conclusion", "subject": "map", "slot": "route", "scope": "q1", "time": "t1", "version": 1},
-      "depends": ["near"]
-    },
-    {
-      "id": "fix", "source": "s_fix", "span": [0, 12], "quote": "二つ目の説明を撤回する。",
-      "act": "withdraw", "origin": "user", "writer": "user", "binding": "explicit",
-      "key": {"kind": "meaning", "subject": "near", "slot": "sense", "scope": "q1", "time": "t1", "version": 1},
-      "target": {"ordinal": 2}
-    }
-  ]
-}
+## Which work used the withdrawn claim?
+
+Suppose the speaker defines 「開いてる」 as “open for business” and 「近い」 as
+“five minutes from the station”. A draft guide uses the second definition.
+The speaker then withdraws that definition.
+
+[dependent-claims.json](../examples/dependent-claims.json) encodes this history
+as `through_end` and an ordered `events` array. This is a separate input shape.
+Keep the source passages alongside your interpretation when using this form.
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/dependent-claims.json
 ```
 
-Expect `mode=structured`. In `changes`, `fix` selects `near`. In `claims`, `open` remains
-`active`, `near` becomes `withdrawn`, and `guide` becomes `affected`. Recheck the
-five-minute walking estimate wherever it was used. Look for unrecorded uses too.
+Read `metadata.kernel_output` on the `formal_lean` evidence item. In `changes`,
+`fix` has `state="applied"` and `chosen="near"`. In `claims`, `open` stays `active`,
+`near` becomes `withdrawn` and `guide` becomes `affected` because it depends on
+`near`. Recheck the five-minute estimate wherever the guide used it. A top-level
+`pass` can coexist with an affected claim.
 
-### Adapt the example
+### Adapting the event history
 
-- Order 1–64 sources by occurrence, splitting at speaker changes. Limit each text to
-  2,048 characters. Order 1–96 events by source and position. For each claim, copy
-  the exact `quote` at its zero-based, end-exclusive Unicode code point `span`.
-  Use distinct IDs within each list, matching `[A-Za-z][A-Za-z0-9_.-]{0,63}`.
-- Distinguish the speaker (`actor`), originator (`origin`), drafter (`writer`) and
-  optional interpreter (`interpreted_by`). Use `user`, `ai`, `external` or `unknown`.
-  If the link to the subject is inferred, preserve that uncertainty with
-  `binding=tentative` or `unknown`. For a separate mapping, supply `link` with
-  `source`, `span`, `quote`, `by` and `basis` (`stated`, `inferred` or `assumed`).
-- Match all six key fields, including the applicable time and positive integer version.
-  Choose `kind` from `meaning`, `report`, `request`, `proposal`, `decision`, `conclusion`.
-  Choose `act` from `assert`, `quote`, `ask`, `propose`, `infer`, `withdraw`, `replace`.
-  Read each `value` together with its `sign` (`support` or `exclude`). Declare
-  `multiplicity` as `single` or `multiple` only if established. The default is `unknown`.
-- Use `depends` for earlier claim IDs actually used. A `needs` entry specifies a full
-  `key`, `value` and `sign` to match against prior claims. Check `unmet` for gaps.
-  An inference requires dependencies or needs.
-- Only withdrawals and replacements take a `target`. Select by `id`, by `ordinal`
-  (one-based within the same kind and scope), by `{"key":true}`, or list uncertain
-  IDs in `possible`. Even a single possible target remains unconfirmed.
-  Count past entries without renumbering after withdrawal.
-  Exclude questions, quotations and replacements from ordinal numbering.
-  Omit value, sign, dependencies and needs on withdrawals. A replacement also
-  creates a successor, which counts toward the 96-entry limit.
+- Keep all event fields shown in the file, including the empty arrays and strings.
+  Supply the actor, originator and writer separately. Treat `directSpeech`,
+  `linkClear` and `binding` as assertions you must justify from the source.
+- Match the full `key`, including scope, time and version. Here
+  `selector="ordinal"` and `ordinal=2` select the second meaning in scope `q1`.
+  Questions, quotations and replacements do not count toward that number.
+  Earlier entries retain their numbers after withdrawal.
+- Put earlier claim IDs actually used in `depends`. A `needs` item specifies a
+  `key`, `value` and `sign` to match. Inspect `unmet`, `clashes` and `reasons` in the
+  returned claims. For an uncertain target, `selector="possible"` with candidate
+  IDs in `refs` keeps even a single possible target open.
+- If a number and a description disagree, inspect `changes[].state` and `held`.
+  Preserve both references and ask which one applies before relying on the
+  disputed claim. Use `through_end=false` for an incomplete history and inspect
+  each resulting state. Missing later messages can change the interpretation.
 
-## Review unresolved evidence
-
-Inspect `claims[].state`, `reasons`, `issues` and the cited passages even if an individual
-explanation looks convincing. If a number and a subject disagree, preserve both
-references and check the mapping first. For a `mismatch`, examine `held` and seek
-correction with both passages. Keep only dependent decisions on hold. A supported
-clarification by the same speaker can name the earlier operation in `clarifies` and
-the corrected claim in `target.id`. The direct check requires explicit wording such
-as 「先の w の撤回先を訂正する。東の受付の named を撤回する。」, where `w` is the
-earlier operation and `named` a claim it held. Never rewrite evidence to fit the
-pattern. Preserve the earlier evidence and trace `resolved_by`.
-
-Set `through_end=false` when the history may stop early. Keep earlier proposals apart
-from current alternatives (“以前の案・現状未確認”). A mismatch with a separately kept
-`witness.input_sha256` also leaves the current state unconfirmed. The structured
-`control_sha256` covers selected trace fields. Neither hash authenticates speakers,
-establishes complete history, or validates the interpretation of natural language.
-Lean checks supplied positions, references and transitions within the model.
-
-The CLI accepts up to 64 KiB of UTF-8 JSON and returns a sealed `semantic-guard-audit/v2`
-envelope on stdout containing the `claim_scope` kernel output. Without Lean 4.36.0 it
-fails closed (`unproved` / `disposition="warn"`). Invalid arguments or malformed JSON
-exit `2`, runtime failures exit `1`, and `--fail-on warn|block` exits `3` after emitting
-JSON when the threshold is met. The audit always keeps `acceptance.status="pending"`
-and writes no decision record.
+The kernel only sees the supplied history and links. Verify speaker identity,
+coverage and permission separately. Human acceptance remains pending.

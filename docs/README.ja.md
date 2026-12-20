@@ -2,7 +2,7 @@
 
 [英語](README.md) · [プロジェクト概要](../README.ja.md)
 
-開発版の工程別監査と統治付き候補の呼び分けは、[結合版の利用手引](local-integration.md)を参照する。
+v2 の導入と実行例は[ローカル統合・エージェント接続ガイド](local-integration.md)にまとめた。
 
 このページは、目的から文書を選ぶための案内である。現行の正式な基準、運用手引、設計候補、
 日付付き証拠、履歴を意図的に分離する。リポジトリ内で近くに置かれていることは、
@@ -14,11 +14,11 @@
 | したいこと | 最初に読む | 次に読む |
 | --- | --- | --- |
 | 数分でプロジェクトを把握する | [プロジェクト概要](../README.ja.md) | [現行公開面](../PUBLIC-SNAPSHOT.md)（英語） |
-| CLI / MCP サーバーを動かす | [最短実例](../README.ja.md#最短実例) | [運用手引](operations.md) |
+| CLI / MCP サーバーを動かす | [最短実例](../README.ja.md#5-分で試す最短実例) | [セットアップと検証](local-integration.md#1-セットアップと検証) |
 | 構造化機能要求一件を監査する | [要求監査の実例](operations.md#要求関係入力契約) | [解析の流れ](operations.md#解析の流れ)と[終了コード・監査状態](operations.md#終了コードと監査状態) |
-| MCP または付属スキルからエージェントに利用させる | [実行面の選択](../README.ja.md#実行面を選ぶ) | [スキルの MCP 契約](../skills/semantic-implementation/references/mcp-contract.md)（英語）と[エージェント別の接続](local-integration.md#エージェント別の接続)と[査読の実行エージェント](local-integration.md#外部llm査読の実行エージェント) |
+| MCP または付属スキルからエージェントに利用させる | [エージェント別の接続](local-integration.md) | [CLI と MCP の入力](local-integration.md#cli-と-mcp-の入力)と[スキルの MCP 契約](../skills/semantic-implementation/references/mcp-contract.md)（英語） |
 | 撤回先、出所の重なり、転記先の漏れを確認する | [主張と利用先を確かめる](local-integration.md#主張と利用先を確かめる) | [主張の検査](../skills/semantic-implementation/references/claim-scope.md)・[制作時の検査](../skills/semantic-implementation/references/production.md)・[条件の比較](../skills/semantic-implementation/references/production-conditions.md)（英語） |
-| 工程別規則がどれだけ安定して適用されるかを確かめる | [規則適用の機械検査](local-integration.md#規則適用の機械検査) | [規則カタログの整合試験](../workflow_tests/test_rule_catalog_consistency.py) |
+| 工程別規則がどれだけ安定して適用されるかを確かめる | [検証コマンド](local-integration.md#1-セットアップと検証) | [規則カタログの整合試験](../workflow_tests/test_rule_catalog_consistency.py) |
 | 方向拘束結果を解釈する | [方向拘束監査](direction-binding-audit.md) | [実装状態](implementation-status.md) |
 | 成熟度・証拠の主張を査読する | [実装状態](implementation-status.md) | [証拠・監査記録](#証拠監査記録) |
 | 変更提案・問題報告をする | [変更提案](../CONTRIBUTING.md)（英語） | [利用支援](../SUPPORT.md)（英語）又は[セキュリティ方針](../SECURITY.md)（英語） |

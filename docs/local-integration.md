@@ -25,10 +25,10 @@ uv run --locked semantic-guard verify --fixtures --metamorphic
 
 ```sh
 # 仕様・要求・方向拘束監査
-uv run --locked semantic-guard spec --mode direction_binding \
+uv run --locked --extra nlp-ja semantic-guard spec --mode direction_binding \
   --text '横一列で、Aの次の項目はどれですか？' --morphology sudachi --fail-on warn
 
-# 計画監査・実 git diff 監査
+# 計画書を plan.md に保存した場合の計画監査と、作業中の差分の監査
 uv run --locked semantic-guard plan --file plan.md
 uv run --locked semantic-guard change --repo-root . --scope src/ --scope tests_v2/
 
@@ -36,18 +36,73 @@ uv run --locked semantic-guard change --repo-root . --scope src/ --scope tests_v
 uv run --locked semantic-guard exec --out receipt.json -- python -m unittest discover -s tests_v2
 uv run --locked semantic-guard completion --text 'テスト成功。残余リスク: なし。' \
   --receipt receipt.json --require-receipt --fail-on block
-
-# 統合 Lean 4.36.0 カーネルによる主張撤回・共通転記元・失効伝播
-uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。二つ目の決定を撤回する。'
-uv run --locked semantic-guard claims --kind production --file event.json
-uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}'
 ```
 
-Lean 4.36.0（`elan` 管理、`~/.elan` または `ELAN_HOME`）を導入済みなら、カーネルをローカルビルドできる。未導入環境では `claim_scope` / `production` は fail-closed で `unproved` / `warn` を返し、`invalidation` は Python BFS ミラーを使いつつ `ob.invalidation.formal-proof` を `unproved` のまま残す。
+### 主張と利用先を確かめる
+
+「提案pを採る。提案qを採る。二つ目の決定を撤回する。」と書かれていたら、どちらの決定が残るか。
+[撤回の入力例](../skills/semantic-implementation/examples/withdrawal.json)では、原文を三つの発言に区切り、最初の二つを採用の意思表示、三つ目を撤回と読んだ。この読み方を入力して、撤回がどの決定に及ぶかを検査する。
+
+Lean 4.36.0 を用意し、リポジトリの直下で次のコマンドを実行する。`elan` を使う場合は `~/.elan` または `ELAN_HOME` に指定した場所にあるツールチェーンを参照する。
+`kernel-build` はこの環境で使う実行ファイルを作る。各例は個別に実行できる。
 
 ```sh
 uv run --locked semantic-guard kernel-build
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/withdrawal.json
 ```
+
+結果の `evidence` から `tier` が `formal_lean` の項目を探し、`metadata.kernel_output.reviews[0]` を開く。
+`decisions` では `p` に `support` が残り、`q` の `sign` は `null` になる。
+`slots` にある `q` の `state` が `withdrawn` なので、支持を撤回したと分かる。反対に転じたかは分からない。
+
+### 出所の重なりと転記先の漏れを調べる
+
+[転記の入力例](../skills/semantic-implementation/examples/shared-origin.json)では、集計表と照合用の控えが同じ集計記録を使っている。
+また、ウェブサイトの数字を看板にも載せたのに、転記先の一覧はサイトで途切れている。
+
+```sh
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/shared-origin.json
+```
+
+この例で期待する判定は `warn`。`findings[].rule_id` に `production.usage.missing` と `production.origin.shared` が並ぶ。
+`metadata.kernel_output` にある `claims[0].checks[0].roots` から共通の出所 `ticket` を、
+`usage.missing` から一覧にない転記 `["web", "sign"]` を確認できる。
+
+### 同じ形式で別の例を試す
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-implementation/examples/dependent-claims.json
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/survey.json
+uv run --locked semantic-guard claims --kind production --file skills/semantic-implementation/examples/notice.json
+```
+
+| 入力例 | `metadata.kernel_output` で確かめること |
+| --- | --- |
+| [撤回後の案内文](../skills/semantic-implementation/examples/dependent-claims.json) | `claims` では「駅から五分」の根拠 `near` が `withdrawn` になり、それを使った案内文 `guide` が `affected` になる。 |
+| [アンケートの母集団](../skills/semantic-implementation/examples/survey.json) | 「回答した来場者」が「来場者全員」に変わったため、`changed_axes` に `scope` が残る。全員に当てはまるかは元の調査で確かめる。 |
+| [日付と開場時刻](../skills/semantic-implementation/examples/notice.json) | 要求では両方が必要だが、仕様は片方だけでも満たせる。`chain.rules[0]["weak-spec"]` に時刻だけの `01` と日付だけの `10` が出る。`chain.flow[0].jobs` では時刻の不一致が案内本文と冊子に及び、略図には及ばない。 |
+
+この3例の全体判定はいずれも `pass`。変更箇所や反例は上表の欄に残る。
+`acceptance.status` は `pending` のままで、採否は人が判断する。
+
+### CLI と MCP の入力
+
+- `semantic-guard claims` の `--file` には UTF-8 の JSON ファイルを、`--text` には JSON オブジェクトを文字列で渡す。標準入力を読むときは両方省く。`--file -` は `-` という名前のファイルを開く。
+- MCP の `audit_claims` には `kind` と `payload` を渡す。`kind` は上の `--kind` と同じ値にし、`payload` にはファイルの中身を JSON オブジェクトとして入れる。付属スキルだけをコピーした場合の入力例は、そのスキルの `examples/` にある。
+- `claims` で日本語の文だけを `--text` に渡すと JSON として読めず、終了コードは `2` になる。`{"text":"…"}` だけの入力や旧 `production-check/v1` の例は、この版の検査に必要な欄が足りない。
+
+`formal_kernel_unavailable` と `unproved` が出たら、まず上の `kernel-build` と同梱例を試す。
+Lean の起動失敗と入力形式の不一致で同じ表示になることがある。同梱例で `formal_lean` を確認できたら、自分の入力と例の欄や型を比べる。
+終了コードだけでは検査の成否を区別できない。`--fail-on warn` を付けると、警告または停止の判定では JSON の出力後に `3` で終了する。
+
+### 変更が及ぶ工程をたどる
+
+```sh
+uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["spec","plan"],["plan","diff"]],"changed":["spec"]}'
+```
+
+`governance.invalidated_targets` に `spec`、`plan`、`diff` が含まれる。
+Lean が使えない場合も Python が依存先を列挙する。そのとき `ob.invalidation.formal-proof` は `unproved` となる。
 
 ## 3. エージェント別の MCP・Skill 接続
 

@@ -12,11 +12,11 @@ the repository is not authority. Links to Japanese-language detail are marked
 | If you want to… | Start with | Then read |
 | --- | --- | --- |
 | Understand the project in a few minutes | [Project overview](../README.md) | [Current public surface](../PUBLIC-SNAPSHOT.md) |
-| Run the CLI or MCP server | [Quickstart](../README.md#quickstart-one-bounded-proof) | [Operations guide](operations.md) (Japanese) |
+| Run the CLI or MCP server | [Quick start](../README.md#quick-start) | [Local integration guide](local-integration.md) (Japanese) |
 | Audit one structured functional requirement | [Requirement example](operations.md#要求関係入力契約) (Japanese) | [Analysis flow](operations.md#解析の流れ) (Japanese) and [CLI/result states](operations.md#終了コードと監査状態) (Japanese) |
-| Integrate an agent through MCP or the companion Skill | [Choose an interface](../README.md#choose-an-interface) | [Skill contract](../skills/semantic-implementation/references/mcp-contract.md) and [per-agent setup](local-integration.md#エージェント別の接続) and [reviewer backends](local-integration.md#外部llm査読の実行エージェント) (Japanese) |
+| Integrate an agent through MCP or the companion skill | [Client registration](../skills/semantic-implementation/references/mcp-contract.md#client-registration) | [MCP inputs and outputs](../skills/semantic-implementation/references/mcp-contract.md#running-audit_claims) and [per-agent setup](local-integration.md) (Japanese) |
 | Trace a correction or check the use of a claim | [Claim scope](../skills/semantic-implementation/references/claim-scope.md) | [Production review](../skills/semantic-implementation/references/production.md) and [working with explicit conditions](../skills/semantic-implementation/references/production-conditions.md) |
-| Check how reliably workflow rules are applied | [Rule application checks](local-integration.md#規則適用の機械検査) (Japanese) | [Rule catalog tests](../workflow_tests/test_rule_catalog_consistency.py) |
+| Check how reliably workflow rules are applied | [Verification commands](local-integration.md#1-セットアップと検証) (Japanese) | [Rule catalog tests](../workflow_tests/test_rule_catalog_consistency.py) |
 | Interpret a direction-binding result | [Direction-binding audit](direction-binding-audit.md) (Japanese) | [Implementation status](implementation-status.md) (Japanese) |
 | Audit claims about maturity or evidence | [Implementation status](implementation-status.md) (Japanese) | [Evidence and audit records](#evidence-and-audit-records) |
 | Contribute or report a problem | [Contributing](../CONTRIBUTING.md) | [Support](../SUPPORT.md) or [Security](../SECURITY.md) |
@@ -24,7 +24,7 @@ the repository is not authority. Links to Japanese-language detail are marked
 
 ## Current reference
 
-- [Integrated workflow and candidate interfaces](local-integration.md) (Japanese): development-version entry points, independent contracts, and migration limits.
+- [Local integration guide](local-integration.md) (Japanese) covers v2 setup, CLI examples, MCP clients and how to read audit results.
 
 These documents describe the current source line or its current reading rules.
 They do not, by themselves, establish field validity or human acceptance.

@@ -1,0 +1,14 @@
+{
+  "ids": ["ticket", "sheet", "proof"],
+  "parents": [["sheet", "ticket"], ["proof", "ticket"]],
+  "roots": ["ticket"],
+  "unknown": [],
+  "claims": [{"id": "capacity", "source": "sheet", "checks": ["proof"]}],
+  "changed": ["capacity"],
+  "outputs": ["web", "sign", "map"],
+  "declared": [["capacity", "web"]],
+  "observed": [["capacity", "web"], ["web", "sign"]],
+  "probes": [],
+  "reading": [],
+  "chain": null
+}

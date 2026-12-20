@@ -1,0 +1,37 @@
+{
+  "through_end": true,
+  "events": [
+    {
+      "id": "open",
+      "key": {"kind": "meaning", "subject": "open", "slot": "sense", "scope": "q1", "time": "t1", "version": 1},
+      "actor": "user", "origin": "user", "writer": "user", "act": "assert",
+      "binding": "explicit", "directSpeech": true, "linkClear": true,
+      "value": "business", "sign": "support", "multiplicity": "unknown",
+      "depends": [], "needs": [], "selector": "", "refs": [], "ordinal": 0, "clarifies": ""
+    },
+    {
+      "id": "near",
+      "key": {"kind": "meaning", "subject": "near", "slot": "sense", "scope": "q1", "time": "t1", "version": 1},
+      "actor": "user", "origin": "user", "writer": "user", "act": "assert",
+      "binding": "explicit", "directSpeech": true, "linkClear": true,
+      "value": "five_minutes", "sign": "support", "multiplicity": "unknown",
+      "depends": [], "needs": [], "selector": "", "refs": [], "ordinal": 0, "clarifies": ""
+    },
+    {
+      "id": "guide",
+      "key": {"kind": "conclusion", "subject": "map", "slot": "route", "scope": "q1", "time": "t1", "version": 1},
+      "actor": "ai", "origin": "ai", "writer": "ai", "act": "infer",
+      "binding": "explicit", "directSpeech": true, "linkClear": true,
+      "value": "five_minutes_from_station", "sign": "support", "multiplicity": "unknown",
+      "depends": ["near"], "needs": [], "selector": "", "refs": [], "ordinal": 0, "clarifies": ""
+    },
+    {
+      "id": "fix",
+      "key": {"kind": "meaning", "subject": "near", "slot": "sense", "scope": "q1", "time": "t1", "version": 1},
+      "actor": "user", "origin": "user", "writer": "user", "act": "withdraw",
+      "binding": "explicit", "directSpeech": true, "linkClear": true,
+      "value": "", "sign": "", "multiplicity": "unknown",
+      "depends": [], "needs": [], "selector": "ordinal", "refs": [], "ordinal": 2, "clarifies": ""
+    }
+  ]
+}
