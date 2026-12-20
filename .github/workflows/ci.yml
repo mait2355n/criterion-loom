@@ -12,6 +12,6 @@ permissions:
 
 jobs:
   verify:
-    uses: mait2355n/repository-tests/.github/workflows/criterion-loom.yml@fc793a8ef0e645d2bd7a5db942a9934fd25a8265
+    uses: mait2355n/repository-tests/.github/workflows/criterion-loom.yml@b5f37064c66b8cb8299cae3fc9fe074f04c8875c
     with:
-      suite_ref: "fc793a8ef0e645d2bd7a5db942a9934fd25a8265"
+      suite_ref: "b5f37064c66b8cb8299cae3fc9fe074f04c8875c"

@@ -43,7 +43,7 @@ uv run --no-project --python 3.13 ../repository-tests/criterion-loom/run.py . --
 uv run --no-project --python 3.13 ../repository-tests/criterion-loom/check_distribution.py .
 ```
 
-The first command checks committed source in a temporary directory. The second builds the current checkout and checks the installed wheel. Use a clean checkout for release evidence. See the [suite guide](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) for exact revision matching, calibration and rollback checks.
+The first command checks committed source in a temporary directory. The second builds the current checkout and checks the installed wheel. CI records the clean Git commit, tree and hashes of both archives on Linux. macOS and Windows check that same pair against the separately recorded manifest hash before installing the wheel. Each also tests a native build. This checks consistency across hosts, without establishing who built the files. See the [suite guide](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) for exact revision matching, calibration and rollback checks.
 
 Previous verification programs and dated records are preserved in the [v1 archive](https://github.com/mait2355n/repository-tests/tree/c2c3db7589007522e728b22ebb7494de073154ee/criterion-loom/history/v1/). Keep their original contents and scope. New evidence belongs in a separate record.
 

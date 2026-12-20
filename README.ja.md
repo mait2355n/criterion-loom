@@ -44,6 +44,7 @@ semantic-guard completion --text "作業は完了した。" --require-receipt
 |---|---|
 | 実際のコマンドと結果を記録し、完了報告と照らす | [実行記録と完了監査](docs/local-integration.md#実行記録を渡す) |
 | 要求や計画を点検する、Git の変更範囲を確かめる | [CLI での監査](docs/local-integration.md#cli) |
+| 別の AI に査読を頼む前に、送る内容を確かめる | [査読の準備と結果の読み方](docs/local-integration.md#review) |
 | 日本語で指示した方向や順序の読みを調べる | [保留になった箇所の原文と位置](docs/local-integration.md#方向の判定を保留した場合) |
 | 採用・撤回・訂正を原文と照合する | [判断の履歴と共通の出所](docs/local-integration.md#主張と利用先を確かめる) |
 | Codex などから8つの機能を使う | [MCP の設定](docs/local-integration.md#mcp) · [付属スキル](skills/semantic-implementation/) |

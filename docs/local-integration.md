@@ -37,7 +37,7 @@ uv run --locked semantic-guard --version
 
 | 終了コード | 意味 |
 | --- | --- |
-| `0` | 処理成功（監査は `--fail-on` 閾値未満） |
+| `0` | 既定では、監査結果が出れば `block` でも `0`。判定は JSON の `disposition` で確認する |
 | `1` | 実行時失敗（`verify` 不合格や `kernel-build` 利用不可など） |
 | `2` | 引数不正、壊れた JSON、改ざん済みレシート、認識論的不変条件違反 |
 | `3` | 監査 JSON 出力完了かつ `disposition` が `--fail-on`（`warn` / `block`）に到達 |
@@ -240,6 +240,29 @@ Lean が使えない場合も Python が依存先を列挙する。そのとき 
 
 <a id="mcp"></a>
 
+<a id="review"></a>
+
+### 査読を依頼する前に
+
+別の AI に計画を読ませるときは、まず送信内容を手元で確かめる。次の JSON を UTF-8 の `review-input.json` に保存する。`phase` は点検する工程、`candidate` は査読してほしい本文を表す。
+
+```json
+{
+  "phase": "audit_plan",
+  "candidate": "保存処理を実装し、失敗時の挙動を確認する。"
+}
+```
+
+```sh
+semantic-guard review --action plan --file review-input.json
+```
+
+`command` に予定のコマンド、`prompt` に査読先へ渡す内容が出る。`execution_status` が `dry_run` で `executed` が `false` なら、外部の査読処理は動いていない。このときの `valid=false` は、まだ返答がないために出る。計画の良否を示す値ではない。
+
+実行する場合は、選んだ査読先の CLI を利用できる環境で、本文や付記を送ってよいことを確かめてから、上の `--action plan` を `--action run --execute` に替える。既定は `codex`。Claude を使うときは準備と実行の両方で `--backend claude` を指定する。`valid=true` なら `review` に返答がある。終了コードが `0` でも、返答が読めない場合は `execution_status` と `errors` を確認する。
+
+MCP でも `independent_review` の `action="plan"` なら送信せずに確認できる。v2 の [508af1d](https://github.com/mait2355n/criterion-loom/commit/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567) では `action="start"` に `execute=false` を渡しても査読が始まる。下見には必ず `plan` を使う。非同期で実行するときは [開始と結果の取得](../skills/semantic-implementation/references/mcp-contract.md#independent-review)に従い、同じサーバーに `job_id` を渡す。返答は `authority="candidate_only"` の助言として扱う。
+
 ## 3. エージェント別の MCP・Skill 接続
 
 単一サーバー `semantic-guard-mcp`（stdio、8 ツール）と付属スキル [skills/semantic-implementation/](../skills/semantic-implementation/SKILL.md) を組み合わせて使う。`skills/semantic-implementation/agents/openai.yaml` は Codex 用のメタデータで、MCP サーバー名 `semantic_guard` を参照する。
@@ -299,7 +322,7 @@ claude mcp add semantic-guard -- uv --directory /absolute/path/to/criterion-loom
 | `audit_completion` | 自己申告と改ざん検知付き実行レシート（`observed_tool`）の照合 |
 | `audit_claims` | `claim_scope` / `production` / `invalidation`（Lean 4.36.0 カーネル） |
 | `audit_repair_and_trace` | 修復前後の義務遷移検証（`mode="repair"`）と工程間失効トレース（`mode="trace"`） |
-| `independent_review` | 隔離 LLM 査読（`codex` / `claude` のみ、`command` は MCP 拒否、既定 `execute=False`、常に `authority="candidate_only"`） |
+| `independent_review` | 隔離 LLM 査読（`codex` / `claude` のみ、`command` は MCP 拒否、[送信前の確認は `plan`](#review)、常に `authority="candidate_only"`） |
 | `acceptance_packet` | 人間最終判断パケットの生成・検証・v2 スキーマ取得 |
 
 - `audit_change` の `repo_root` と `independent_review` の `working_directory` は、MCP サーバーの cwd または `SEMANTIC_GUARD_WORKDIR_ROOTS` 配下に限定される（シンボリックリンク解決後に判定）。

@@ -16,8 +16,9 @@ the repository is not authority. Links to Japanese-language detail are marked
 | Review an earlier v1 requirement record | [Requirement example](operations.md#要求関係入力契約) (Japanese) | [Analysis flow](operations.md#解析の流れ) (Japanese) and [CLI/result states](operations.md#終了コードと監査状態) (Japanese) |
 | Integrate an agent through MCP or the companion skill | [Client registration](../skills/semantic-implementation/references/mcp-contract.md#client-registration) | [MCP inputs and outputs](../skills/semantic-implementation/references/mcp-contract.md#running-audit_claims) and [per-agent setup](local-integration.md) (Japanese) |
 | Trace a correction or check the use of a claim | [Claim scope](../skills/semantic-implementation/references/claim-scope.md) | [Production review](../skills/semantic-implementation/references/production.md) and [working with explicit conditions](../skills/semantic-implementation/references/production-conditions.md) |
+| Request a separate review | [Preview the input](getting-started.md#preview-a-review) | [Start a review and retrieve its result](../skills/semantic-implementation/references/mcp-contract.md#independent-review) |
 | Check how reliably workflow rules are applied | [External regression suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) | [Rule catalog tests](https://github.com/mait2355n/repository-tests/blob/main/criterion-loom/workflow_tests/test_rule_catalog_consistency.py) |
-| Interpret a direction-binding result | [Direction-binding audit](direction-binding-audit.md) (Japanese) | [Implementation status](implementation-status.md) (Japanese) |
+| Interpret a direction or ordering question | [Japanese input](getting-started.md#japanese-input) | [Unresolved passages and offsets](local-integration.md#方向の判定を保留した場合) (Japanese) |
 | Audit claims about maturity or evidence | [Implementation status](implementation-status.md) (Japanese) | [Evidence and audit records](#evidence-and-audit-records) |
 | Contribute or report a problem | [Contributing](../CONTRIBUTING.md) | [Support](../SUPPORT.md) or [Security](../SECURITY.md) |
 | Understand the 0.1.0 break | [Migration guide](migration-v0.1.0-to-v1.0.0.md) | [Canonical promotion decision](canonical-promotion-decision.md) |
@@ -46,8 +47,8 @@ adoption.
 | Trace and composition | Implemented internal prototype; no public workflow | [Lifecycle trace and composition](lifecycle-trace-and-composition.md) (Japanese) |
 | State validity over change | Implemented internal opt-in contract; no public workflow | [State assessment and requalification](state-assessment-and-requalification.md) (Japanese) |
 | Repair and responsibility | Implemented internal opt-in contract; practical effect untested | [Repair loop and responsibility material](repair-loop-and-responsibility-material.md) (Japanese) |
-| Field evaluation design | Implemented evaluation contract; no field result | [Field evaluation and ablation](field-evaluation-and-ablation.md) (Japanese) |
-| Prospective field-sample intake | Direct API and schema; policy pending, no field collection | [Intake gate](field-sample-intake.md) and [evaluation policy draft](field-evaluation-policy-draft-2026-08-28.md) (Japanese) |
+| Field evaluation design | Earlier evaluation design, removed in v2 | [Field evaluation and ablation](field-evaluation-and-ablation.md) (Japanese) |
+| Prospective field-sample intake | Earlier intake API, removed in v2. The policy remains a draft. | [Intake gate](field-sample-intake.md) and [evaluation policy draft](field-evaluation-policy-draft-2026-08-28.md) (Japanese) |
 | Outcome evaluation | Implemented evaluation contract; no real participants or outcomes | [Operational outcome evaluation](operational-outcome-evaluation.md) (Japanese) |
 | Qualification and transition | Implemented internal contract; no operational qualification or cutover | [Operational qualification and transition](operational-qualification-and-transition.md) (Japanese) |
 | Secure-operation boundary | Implemented internal-consistency audit; no security conclusion | [Secure-operation boundary](secure-operation-boundary.md) |

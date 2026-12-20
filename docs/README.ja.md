@@ -17,9 +17,10 @@ v2 の導入と実行例は[ローカル統合・エージェント接続ガイ�
 | CLI / MCP サーバーを動かす | [最初の例](../README.ja.md#最初の例) | [セットアップと検証](local-integration.md#1-セットアップと検証) |
 | 旧版の構造化機能要求の記録を読む | [要求監査の実例](operations.md#要求関係入力契約) | [解析の流れ](operations.md#解析の流れ)と[終了コード・監査状態](operations.md#終了コードと監査状態) |
 | MCP または付属スキルからエージェントに利用させる | [エージェント別の接続](local-integration.md) | [CLI と MCP の入力](local-integration.md#cli-と-mcp-の入力)と[スキルの MCP 契約](../skills/semantic-implementation/references/mcp-contract.md)（英語） |
+| AI に別途査読を頼む | [送信前の確認](local-integration.md#review) | [MCP での開始と結果の取得](../skills/semantic-implementation/references/mcp-contract.md#independent-review)（英語） |
 | 撤回先、出所の重なり、転記先の漏れを確認する | [主張と利用先を確かめる](local-integration.md#主張と利用先を確かめる) | [主張の検査](../skills/semantic-implementation/references/claim-scope.md)・[制作時の検査](../skills/semantic-implementation/references/production.md)・[条件の比較](../skills/semantic-implementation/references/production-conditions.md)（英語） |
 | 工程別規則がどれだけ安定して適用されるかを確かめる | [開発用の試験](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) | [規則カタログの整合試験](https://github.com/mait2355n/repository-tests/blob/main/criterion-loom/workflow_tests/test_rule_catalog_consistency.py) |
-| 方向拘束結果を解釈する | [方向拘束監査](direction-binding-audit.md) | [実装状態](implementation-status.md) |
+| 方向や順序の読みを確かめる | [方向の指定を比べる](local-integration.md#方向の指定を比べる) | [保留時の原文と位置](local-integration.md#方向の判定を保留した場合) |
 | 成熟度・証拠の主張を査読する | [実装状態](implementation-status.md) | [証拠・監査記録](#証拠監査記録) |
 | 変更提案・問題報告をする | [変更提案](../CONTRIBUTING.md)（英語） | [利用支援](../SUPPORT.md)（英語）又は[セキュリティ方針](../SECURITY.md)（英語） |
 | 0.1.0 との断絶を理解する | [移行手引](migration-v0.1.0-to-v1.0.0.md)（英語） | [正式採用判断](canonical-promotion-decision.md)（英語） |
@@ -47,8 +48,8 @@ v2 の導入と実行例は[ローカル統合・エージェント接続ガイ�
 | 追跡と合成 | 内部試作を実装済み。公開処理経路には未統合 | [工程追跡・合成](lifecycle-trace-and-composition.md) |
 | 変更後の状態妥当性 | 明示的に有効化する内部契約を実装済み。公開処理経路には未統合 | [状態評価・再評価](state-assessment-and-requalification.md) |
 | 修正と責任 | 明示的に有効化する内部契約を実装済み。実務効果は未評価 | [修正循環・責任材料](repair-loop-and-responsibility-material.md) |
-| 実地評価設計 | 評価契約を実装済み。実地結果なし | [実地評価・除去比較](field-evaluation-and-ablation.md) |
-| 前向き標本取込 | 直接APIとスキーマ。方針未採択、実標本未収集 | [取込門](field-sample-intake.md)と[評価方針草案](field-evaluation-policy-draft-2026-08-28.md) |
+| 実地評価設計 | 旧版の評価設計。v2 では提供していない | [実地評価・除去比較](field-evaluation-and-ablation.md) |
+| 前向き標本取込 | 旧版の取込手順。v2 では提供していない。方針は草案 | [取込門](field-sample-intake.md)と[評価方針草案](field-evaluation-policy-draft-2026-08-28.md) |
 | 成果評価 | 評価契約を実装済み。実参加者・実成果なし | [運用成果評価](operational-outcome-evaluation.md) |
 | 運用適格性と移行 | 内部契約実装済み。運用適格性・切替なし | [運用適格性・移行](operational-qualification-and-transition.md) |
 | 安全運用境界 | 内部整合性の監査を実装済み。安全性に関する結論なし | [安全運用境界](secure-operation-boundary.md)（英語） |
