@@ -38,7 +38,8 @@ Prefer `semantic-guard-mcp` (8 tools) during agent sessions, and capture real co
    - `mode="trace"`: propagates reverse-dependency invalidation across lifecycle stages and blocks stale downstream stages.
 7. **Run isolated LLM review when needed** → `independent_review`
    - `backend`: `codex` or `claude` only (`command` is rejected from MCP).
-   - Dry-run (`execute=False`) is the default. Every output carries `authority="candidate_only"`.
+   - Use `action="plan"` to inspect the prompt locally. Treat `start` as a live request. Only send approved content and specify `execute=true` for execution.
+   - For background jobs, retrieve `review_result.review` using `action="status"` with the returned `job_id` on the same server. Check `done`, `valid` and `review_received`. Every result has `authority="candidate_only"`. See the [review example](references/mcp-contract.md#independent-review).
 8. **Prepare human handoff** → `acceptance_packet`
    - `action="build"` aggregates sealed envelopes, execution receipts, open findings, unknowns, and required human decisions with `final_human_decision.status="pending"`.
    - `action="validate"` verifies schema, `packet_digest`, and decision completeness.

@@ -44,6 +44,7 @@ The command returns exit code `0` when it produces the audit by default. Add `--
 |---|---|
 | Record a command, then audit its result | [Execution receipts](docs/getting-started.md#record-a-command) |
 | Review a requirement, plan or Git diff | [Command examples](docs/getting-started.md#inspect-a-proposed-change) |
+| Preview a separate review before sending anything | [Review input and results](docs/getting-started.md#preview-a-review) |
 | Locate an ambiguous direction in Japanese text | [Japanese input and original offsets](docs/getting-started.md#japanese-input) |
 | Check withdrawals, corrections or shared sources | [Decision history](skills/semantic-implementation/references/claim-scope.md) · [Source use](skills/semantic-implementation/references/production.md) |
 | Connect an agent to the eight MCP tools | [MCP setup](docs/getting-started.md#connect-an-mcp-client) · [Companion skill](skills/semantic-implementation/) |

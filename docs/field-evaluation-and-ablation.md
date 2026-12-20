@@ -1,5 +1,7 @@
 # 実地評価と解析経路の除去比較
 
+> この文書は[旧版の実装](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/src/semantic_guard/field_evaluation.py)の記録。v2 では実地評価の開始までこの処理を本体から外している。[移行の経緯](v2-migration-and-preserved-principles.md)と[現行の使い方](local-integration.md)を参照。
+
 ## 結論
 
 `field-evaluation/v0` は、同一の保留標本に対して `direct_only`、`morphology`、`dependency`、`llm` の四経路を実行し、直接規則の後へ各解析段階を足す増分価値と誤りを比較する内部試作契約である。

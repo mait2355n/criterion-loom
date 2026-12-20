@@ -59,6 +59,27 @@ semantic-guard claims --kind claim_scope --text "提案pを採る。提案qを�
 
 The withdrawal points to the second decision. See [how to read the assessment for each proposal](../skills/semantic-implementation/references/claim-scope.md). Some findings and examples are in Japanese.
 
+## Preview a review
+
+Save this JSON as `review-input.json` in UTF-8. The `phase` selects guidance for a plan and `candidate` contains the text to review.
+
+```json
+{
+  "phase": "audit_plan",
+  "candidate": "Implement saving and check what happens if saving fails."
+}
+```
+
+```sh
+semantic-guard review --action plan --file review-input.json
+```
+
+Inspect `command` and `prompt`. The values `execution_status="dry_run"` and `executed=false` mean no reviewer ran. At this stage `valid=false` means there is no response to validate. It says nothing about the quality of the plan.
+
+To send the request, first check that you can share the prompt and that the selected reviewer CLI is configured. Replace `--action plan` with `--action run --execute`. The default backend is `codex`. For Claude, add `--backend claude` to both preview and execution. Check `valid` even if the exit code is zero. Read `review` when it is true, or inspect `execution_status` and `errors` otherwise.
+
+For MCP previews, always use `action="plan"`. In [build 508af1d](https://github.com/mait2355n/criterion-loom/commit/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567), `start` can launch a reviewer even with `execute=false`. See [how to preview a request and retrieve an asynchronous review](../skills/semantic-implementation/references/mcp-contract.md#independent-review). Review output is advisory and carries `authority="candidate_only"`.
+
 ## Connect an MCP client
 
 Use a local stdio server. Set its working directory to the project you want to inspect. This example is for clients that accept `mcpServers` and `cwd`.

@@ -44,8 +44,36 @@ On Windows, prefer the full path to `uv.exe` when the Codex desktop runtime does
 | `audit_completion` | Completion claims checked against verified `execution-receipt/v2` records | `summary` is always `self_report` and never satisfies `ob.completion.observed-execution`; tampered or stale-commit receipts fail closed |
 | `audit_claims` | `claim_scope`, `production`, and `invalidation` via the unified Lean 4 kernel | Fail-closed (`unproved`/`warn`) when Lean 4.36.0 is unavailable; `invalidation` uses an explicit Python BFS mirror with `formal-proof=unproved` |
 | `audit_repair_and_trace` | Before/after repair cycle (`mode="repair"`) or lifecycle invalidation trace (`mode="trace"`) | Omitted or regressed obligations block repair; stale downstream stages block trace |
-| `independent_review` | Isolated LLM reviewer (`action`: `plan`/`run`/`if_needed`/`start`/`status`) | Only `codex` and `claude` allowed (`command` rejected); `execute=False` default; always `authority="candidate_only"`; workdir restricted to `SEMANTIC_GUARD_WORKDIR_ROOTS` |
+| `independent_review` | Isolated LLM reviewer (`action`: `plan`/`run`/`if_needed`/`start`/`status`) | Only `codex` and `claude` allowed (`command` rejected); [preview with `plan` before execution](#independent-review), always `authority="candidate_only"`; workdir restricted to `SEMANTIC_GUARD_WORKDIR_ROOTS` |
 | `acceptance_packet` | Build/validate `semantic-guard-acceptance-packet/v2` or retrieve closed v2 JSON schemas | `build` always leaves `final_human_decision.status="pending"`; `validate` enforces digest and actor/time/rationale when decided |
+
+## Independent review
+
+Call `independent_review` with these arguments to preview a plan review. The same input works with either supported backend, `codex` or `claude`.
+
+```json
+{
+  "action": "plan",
+  "backend": "codex",
+  "payload": {
+    "phase": "audit_plan",
+    "candidate": "Implement saving and check what happens if saving fails."
+  }
+}
+```
+
+Read `prompt` and `command`. A preview returns `executed=false`, `execution_status="dry_run"` and `valid=false` because there is no reply yet. Treat the prompt as potentially sensitive. Only send it to a configured backend once sharing the contents is permitted.
+
+- To wait for the reply in the same call, set `action="run"` and `execute=true` on the request. Check `valid` before reading `review`. With `execute=false`, `run` only previews the request.
+- **Use `plan` for a preview.** In [the v2 build at 508af1d](https://github.com/mait2355n/criterion-loom/blob/508af1d23be1a5a99119ebbfe3b8a37e6ae5a567/src/semantic_guard/review/isolated.py), `start` launches a job even when `execute` is omitted or false.
+- For background execution, set `action="start"` and `execute=true` on the same request. Keep the returned `job_id`. If it is null, check `state` and `errors`.
+- Call `independent_review` again on the **same server process** with the following arguments. Substitute the returned ID. Job state is kept in memory.
+
+```json
+{"action":"status","job_id":"<returned job_id>","include_result":true}
+```
+
+While `running=true`, check again later. Once `done=true`, read `review_result.review` only if `review_received` and `valid` are both true. Otherwise inspect `state`, `response_state` and `errors`. A missing job after a restart does not establish whether a previous request was sent. All results have `authority="candidate_only"`.
 
 ## Running `audit_claims`
 

@@ -1,5 +1,7 @@
 # 実地標本の前向き取込
 
+> この文書は[旧版の実装](https://github.com/mait2355n/criterion-loom/blob/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/src/semantic_guard/field_sample_intake.py)の記録。v2 では実地評価の開始までこの処理を本体から外している。[移行の経緯](v2-migration-and-preserved-principles.md)と[現行の使い方](local-integration.md)を参照。
+
 ## 結論
 
 `field-sample-intake/v0` は、`field-evaluation/v0` の手前で候補標本を受け、保留集合へ
