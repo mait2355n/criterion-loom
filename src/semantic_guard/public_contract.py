@@ -36,6 +36,7 @@ from .models import (
 from .reassessment import validate_reassessment_trace
 from .providers import AnalysisAttempt
 from .schema_access import schema_directory as _shared_schema_directory
+from .schema_access import schema_path
 
 
 SCHEMA_VERSION = "semantic-guard-audit-result/v0"
@@ -1774,7 +1775,8 @@ def _schema_directory() -> Path:
 def load_public_schema(name: str = "audit-result") -> dict[str, Any]:
     if name not in KNOWN_SCHEMA_NAMES:
         raise ValueError(f"unknown schema name: {name}")
-    path = _schema_directory() / f"{name}.schema.json"
+    # Wheels can ship this schema without the separate v1 audit-result schema.
+    path = schema_path(f"{name}.schema.json")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
