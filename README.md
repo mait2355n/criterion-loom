@@ -64,6 +64,9 @@ See the [MCP contract](skills/semantic-implementation/references/mcp-contract.md
 For `audit_claims` with `kind="claim_scope"`, try `payload={"text":"提案pを採る。"}`.
 The Japanese reader can also check annotated decisions against the original
 words before Lean replays the history. The reading remains a language signal.
+In each replayed review, `assessments` gives the decision, reasons and frame
+numbers for each target, edition and stated use. If a number and a proposal
+name disagree, the review flags both and preserves unrelated decisions.
 See [withdrawals and source checks](skills/semantic-implementation/references/claim-scope.md)
 and [shared sources](skills/semantic-implementation/references/production.md) for CLI and MCP examples.
 

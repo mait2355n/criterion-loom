@@ -31,9 +31,54 @@ Look up each item by `tier`.
 | `formal_lean` | `metadata.kernel_output.reviews[0].slots` | `p` is `current` and `q` is `withdrawn`. Both occurrences remain in the history. |
 | `formal_lean` | `metadata.kernel_output.reviews[0].decisions` | `p` has `sign="support"`. The sign of `q` is `null`. |
 
-A null sign alone does not explain why the decision is open. Inspect `held`,
-`links` and `slots`. Withdrawing support leaves rejection undecided. Opposing
-current votes for one speaker, subject and version raise a warning.
+The assessment for `q` has `verdict="unknown"` and `reasons=["withdrawn"]`.
+Withdrawing support leaves rejection undecided. A separate rejection can
+remain effective after the withdrawal.
+
+## When the number and the name disagree
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。提案rを採る。二つ目の提案pを撤回する。'
+```
+
+The speaker names `p` and points to the second vote, `q`. Expect `warn`.
+Both readings agree with the words. The last link has `effect="unresolved"`
+and points to both votes. All three original votes stay in `slots`.
+
+In the `formal_lean` item, inspect `metadata.kernel_output.reviews[0].assessments`.
+Each `basis` lists zero-based frames in the corresponding source reading.
+Follow `links` to see the earlier frames for a correction or withdrawal.
+
+| Subject | Verdict | Reasons | Basis |
+| --- | --- | --- | --- |
+| p | `held` | `["differentMatter"]` | `[0, 3]` |
+| q | `held` | `["differentMatter"]` | `[1, 3]` |
+| r | `accepted` | `[]` | `[2]` |
+
+Lean shares the reference and verdict rules in `WorkVocabulary.Review` with
+the Japanese replay. Each assessment is local to the speaker, `subject`,
+`target_kind` (proposal or wording), `version` and recognized `purpose`.
+Version zero means unspecified. For example, 「文案pを採る」 applies to wording
+and 「表紙には提案pを採る」 applies to the cover. Neither supplies an unrestricted
+proposal vote. Use `assessments` for these distinctions. The legacy
+`decisions[].sign` summarizes unrestricted proposal votes across editions.
+This reading supplies no authenticated actor, cross-document identity,
+execution permission or human acceptance.
+
+| Situation | What to expect |
+| --- | --- |
+| 「提案pを保留する」 | `held` with `explicit_hold`. This is a new judgment. It can pass the consistency check. |
+| 「一つ目の決定を保留に訂正する」 | The correction replaces the first stance. Withdrawing that correction leaves the earlier stance retired. |
+| 「やっぱり後のほうはナシで」 after two votes | `held` with `unresolved`. The reader cannot locate a unique change. |
+| Conflicting votes within one scope | `conflict`. Check both current votes. |
+| Missing, inactive or ambiguous prior decision | `missingPrior`, `inactivePrior` or `ambiguousPrior`. Inspect the unresolved link before using an affected judgment. |
+| Incomplete history | `unconfirmed` with `partial_history`. Earlier votes remain visible. |
+
+For an incomplete history send `{"text":"提案pを採る。","through_end":false}`,
+or set `through_end` on each incomplete item in `reviews`. This flag takes a
+JSON boolean. By default the replay covers the supplied text through its end.
+External completeness requires separate evidence. The review's `held` list
+tracks unresolved references. An empty string there covers all subjects.
 
 ## Check a proposed reading
 
@@ -65,9 +110,14 @@ the decision, so a partial list of frames also fails the comparison.
   edges and a final Japanese full stop may be trimmed if the offsets agree.
   A question mark, a negation and attribution remain significant.
 - `subjects` selects the decisions reported. All frames still take part in the
-  comparison. Ordinals count decisions from one. `basis` counts frames from zero.
+  comparison and the detailed assessments. Ordinals count judgments, including
+  fresh holds, from one. `basis` counts frames from zero.
   Retired decisions retain their numbers. Distinguish occurrences and versions
   even when the remaining position on a subject is unchanged.
+- The reader derives `target_kind="wording"` for explicit 文案 labels. Existing
+  annotations may omit this field. A supplied kind must agree with the text.
+  For direct changes and votes, retain a recognized use such as 表紙 in `label`.
+  A label used to select a named alternative has a separate role.
 
 ## Coverage and uncertainty
 
@@ -79,8 +129,9 @@ one input form per call. See [MCP inputs and diagnostics](mcp-contract.md#runnin
 
 - `metadata.mode` is `extracted` for text and `annotated` for submitted reviews.
   `metadata.literal_reviews` lists review indices that also fit a separate,
-  narrow check of direct votes and numbered withdrawals. Other wording relies
-  on the reader's rules. Neither path authenticates the speaker or proves that
+  narrow check of direct votes, holds, withdrawals and corrections. In mixed
+  histories, eligible changes still receive a local literal check. Other wording
+  relies on the reader's rules. Neither path authenticates the speaker or proves that
   an interpretation is faithful to an external source.
 - Ambiguous references such as 「どちらかの決定を撤回する。」 and unresolved wording
   such as 「やっぱり後のほうはナシで。」 require review. Inspect `metadata.issues`

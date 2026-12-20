@@ -74,6 +74,7 @@ uv run semantic-guard verify --fixtures --metamorphic
 
 `audit_claims` の `kind="claim_scope"` には `payload={"text":"提案pを採る。"}` として日本語の採否文を渡せる。
 注釈つきの履歴を渡すと、原文と照合してから撤回先を計算する。表現の解釈は日本語の規則に基づき、Lean はその解釈に沿った履歴の変化を検査する。
+結果の `assessments` には、判断の対象・版・用途ごとに採否と理由、根拠の発言位置が残る。撤回先の番号と案名が食い違うと、関係した両案を保留し、ほかの案の判断を保つ。
 
 [決定の撤回と原文の照合](docs/local-integration.md#主張と利用先を確かめる)と[共通の出所や転記先の漏れ](docs/local-integration.md#出所の重なりと転記先の漏れを調べる)の例で、結果を読む箇所を確認できる。接続設定とツールの一覧は [MCP 契約](skills/semantic-implementation/references/mcp-contract.md) を参照。
 

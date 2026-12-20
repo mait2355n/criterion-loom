@@ -36,12 +36,16 @@ _MAX_REVIEWS = 32
 # These checks use the actual source slice, independently of the proposed
 # frame, its quote and its ordinal. Keep the accepted language narrow.
 _DIRECT_VOTE = re.compile(
-    r"(?:提案|案|候補)?([A-Za-z][A-Za-z0-9_.-]{0,63})(?:案)?"
-    r"(?:の第([0-9０-９]+)版)?(?:を|は)(採る|採用する|採らない|採用しない)"
+    r"(?:提案|文案|案|候補)?([A-Za-z][A-Za-z0-9_.-]{0,63})(?:案)?"
+    r"(?:の第([0-9０-９]+)版)?(?:を|は)(採る|採用する|採らない|採用しない|保留する)"
 )
-_NUMBERED_CANCEL = re.compile(
-    r"([0-9０-９]+|[一二三四五六七八九十])(?:つ目|番目|件目|個目)の"
-    r"(?:決定|判断|採否)を(?:撤回する|取り消す|取り下げる)"
+_DIRECT_CHANGE = re.compile(
+    r"(?:(?:(?P<ordinal>[0-9０-９]+|[一二三四五六七八九十])(?:つ目|番目|件目|個目)"
+    r"|第(?P<number>[0-9０-９]+|[一二三四五六七八九十]))の)?"
+    r"(?:(?P<kind>提案|文案|案|候補)?(?P<subject>[A-Za-z][A-Za-z0-9_.-]{0,63})(?:案)?"
+    r"(?:の第(?P<version>[0-9０-９]+)版)?(?:の(?=決定|判断|採否|採用|不採用))?)?"
+    r"(?:(?:決定|判断|採否)|(?P<old>採用|不採用))?を"
+    r"(?:撤回する|取り消す|取り下げる|(?P<new>採用|不採用|保留)に(?:訂正|修正)する)"
 )
 _FRAME_FIELDS = (
     "source",
@@ -50,6 +54,7 @@ _FRAME_FIELDS = (
     "exact",
     "op",
     "subject",
+    "target_kind",
     "sign",
     "voice",
     "period",
@@ -65,18 +70,49 @@ _EVIDENCE = "ev.nlp.decision-source"
 
 def _literal_fields(fragment: str) -> dict[str, Any]:
     clause = fragment.strip().rstrip("。！!；;").strip()
+    purpose = re.match(r"(表紙|本文)(?:には|では|は|に)", clause)
+    if purpose:
+        clause = clause[purpose.end() :]
+    direct = {
+        "voice": "self",
+        "period": "current",
+        "immediate": False,
+        "label": purpose[1] if purpose else None,
+    }
     if vote := _DIRECT_VOTE.fullmatch(clause):
+        if vote[2] and not int(vote[2]):
+            return {}
+        hold = vote[3] == "保留する"
         return {
-            "op": "vote",
-            "voice": "self",
+            **direct,
+            "op": "suspend" if hold else "vote",
             "subject": vote[1],
+            "target_kind": "wording" if clause.startswith("文案") else None,
+            "ordinal": 0,
             "version": int(vote[2] or 0),
-            "sign": "support" if vote[3] in ("採る", "採用する") else "exclude",
+            "sign": "" if hold else "support" if vote[3] in ("採る", "採用する") else "exclude",
         }
-    if cancel := _NUMBERED_CANCEL.fullmatch(clause):
-        n = int(cancel[1]) if cancel[1].isdecimal() else "〇一二三四五六七八九十".index(cancel[1])
-        if n:
-            return {"op": "cancel", "ordinal": n, "voice": "self", "subject": ""}
+    if change := _DIRECT_CHANGE.fullmatch(clause):
+        raw = change["ordinal"] or change["number"]
+        if not raw and not change["subject"]:
+            return {}
+        n = int(raw or 0) if not raw or raw.isdecimal() else "一二三四五六七八九十".index(raw) + 1
+        if (
+            (raw and not n)
+            or (change["version"] and not int(change["version"]))
+            or (change["old"] and change["new"])
+        ):
+            return {}
+        signs = {"採用": "support", "不採用": "exclude", "保留": "hold", None: ""}
+        return {
+            **direct,
+            "op": "revise" if change["new"] else "cancel",
+            "ordinal": n,
+            "subject": change["subject"] or "",
+            "target_kind": "wording" if change["kind"] == "文案" else None,
+            "version": int(change["version"] or 0),
+            "sign": signs[change["new"] or change["old"]],
+        }
     return {}
 
 
@@ -90,6 +126,12 @@ def _list(value: Any, name: str, limit: int, *, empty: bool = False) -> list:
     if not isinstance(value, list) or len(value) > limit or not (value or empty):
         raise ValueError(f"{name} must contain {0 if empty else 1} to {limit} entries")
     return value
+
+
+def _object(value: Any, name: str) -> dict:
+    if isinstance(value, dict):
+        return value
+    raise ValueError(f"Each {name} must be an object")
 
 
 @dataclass
@@ -125,7 +167,14 @@ class SourceCheck:
                 if frame.get("reported_by"):
                     row["reported_by"] = {k: frame["reported_by"][k] for k in ("start", "stop")}
                 frames.append(row)
-            reviews.append({"sources": sources, "subjects": review["subjects"], "frames": frames})
+            reviews.append(
+                {
+                    "sources": sources,
+                    "subjects": review["subjects"],
+                    "frames": frames,
+                    "through_end": review["through_end"],
+                }
+            )
         return EvidenceItem(
             evidence_id=_EVIDENCE,
             tier=EvidenceTier.NLP_SIGNAL,
@@ -268,19 +317,31 @@ def _compare_frames(
         where = _at(index, mismatch, frames[mismatch])
         check.issues.append(_difference(where, "frame_count", len(frames), len(supplied)))
     for pos, (original, provided) in enumerate(zip(frames, supplied, strict=False)):
-        if not isinstance(provided, dict):
-            raise ValueError("Each frame must be an object")
+        provided = _object(provided, "frame")
         text = sources[original["source"]]["text"]
         expected = _with_original_span(original, provided, text)
         frames[pos] = expected
         uncertain = original["op"] == "hold" or original["voice"] == "unparsed"
         for key in _FRAME_FIELDS:
+            # Older annotations had no target_kind. Replay always uses the
+            # independently extracted value, never a caller-selected default.
+            if key == "target_kind":
+                if key not in provided:
+                    continue
+                if original["subject"] and provided[key] == expected.get(key, "proposal"):
+                    continue
             if _same(expected.get(key), provided.get(key)):
                 continue
             positional = key in ("source", "start", "stop", "exact")
             code = "unverified_frame" if uncertain and not positional else "mismatch"
             where = _at(index, pos, expected)
             check.issues.append(_difference(where, key, expected.get(key), provided.get(key), code))
+
+
+def _compare_literal(check: SourceCheck, where: dict, expected: dict, frame: dict) -> None:
+    for key, value in expected.items():
+        if not _same(value, frame.get(key)):
+            check.issues.append(_difference(where, key, value, frame.get(key), "literal_mismatch"))
 
 
 def _check_literals(check: SourceCheck, index: int, sources: list[dict], frames: list[dict]) -> None:
@@ -305,13 +366,14 @@ def _check_literals(check: SourceCheck, index: int, sources: list[dict], frames:
         where = _at(index, 0, clauses[0])
         check.issues.append(_difference(where, "frame_count", len(clauses), len(frames), "literal_mismatch"))
     for pos, (expected, frame) in enumerate(zip(clauses, frames, strict=False)):
-        for key, value in expected.items():
-            if not _same(value, frame.get(key)):
-                where = _at(index, pos, expected)
-                check.issues.append(_difference(where, key, value, frame.get(key), "literal_mismatch"))
+        _compare_literal(check, _at(index, pos, expected), expected, frame)
 
 
-def _check_review(check: SourceCheck, index: int, sources: list[dict], given: dict | None) -> None:
+def _check_review(
+    check: SourceCheck, index: int, sources: list[dict], given: dict | None, through_end: bool
+) -> None:
+    if type(through_end) is not bool:
+        raise ValueError("through_end must be a boolean")
     frames = reader.parse(sources)
     if not frames or len(frames) > _MAX_FRAMES:
         raise ValueError(f"A decision review requires 1 to {_MAX_FRAMES} parsed frames")
@@ -321,6 +383,13 @@ def _check_review(check: SourceCheck, index: int, sources: list[dict], given: di
         fragment = sources[candidate["source"]]["text"][candidate["start"] : candidate["stop"]]
         if fragment != candidate["exact"]:
             check.issues.append(_difference(where, "exact", fragment, candidate["exact"], "literal_mismatch"))
+        # A quote or a topic can preclude checking the whole sequence. If
+        # the reader itself asserts a change, still check the literal ordinal
+        # and description together at that occurrence.
+        if index not in check.literal_reviews and candidate["op"] in ("cancel", "revise"):
+            fields = _literal_fields(fragment)
+            if fields.get("op") in ("cancel", "revise"):
+                _compare_literal(check, where, fields, candidate)
         if candidate["op"] == "hold" or candidate["voice"] == "unparsed":
             reason = "ambiguous" if candidate["op"] == "hold" else "unparsed"
             check.issues.append({**where, "field": "op", "code": reason, "state": "unproved"})
@@ -347,7 +416,9 @@ def _check_review(check: SourceCheck, index: int, sources: list[dict], given: di
             _text(name, "subject", 128)
         supplied = _list(given.get("frames"), "frames", _MAX_FRAMES, empty=True)
         _compare_frames(check, index, sources, frames, supplied)
-    check.reviews.append({"sources": sources, "subjects": subjects, "frames": frames})
+    check.reviews.append(
+        {"sources": sources, "subjects": subjects, "frames": frames, "through_end": through_end}
+    )
 
 
 def check_decision_sources(payload: Mapping[str, Any]) -> SourceCheck | None:
@@ -356,11 +427,17 @@ def check_decision_sources(payload: Mapping[str, Any]) -> SourceCheck | None:
     if "reviews" not in payload and not raw:
         return None
     if raw:
-        if set(payload) != {"text"}:
+        if set(payload) - {"text", "through_end"}:
             raise ValueError("Use either a text-only decision or a reviews object")
         text = _text(payload["text"], "text")
         check = SourceCheck("extracted")
-        _check_review(check, 0, [{"id": "text", "actor": "speaker", "text": text}], None)
+        _check_review(
+            check,
+            0,
+            [{"id": "text", "actor": "speaker", "text": text}],
+            None,
+            payload.get("through_end", True),
+        )
         return check
 
     if set(payload) != {"reviews"}:
@@ -368,13 +445,11 @@ def check_decision_sources(payload: Mapping[str, Any]) -> SourceCheck | None:
     check = SourceCheck("annotated")
     count = size = 0
     for i, review in enumerate(_list(payload["reviews"], "reviews", _MAX_REVIEWS)):
-        if not isinstance(review, dict):
-            raise ValueError("Each review must be an object")
+        review = _object(review, "review")
         sources = _list(review.get("sources"), "sources", _MAX_SOURCES)
         seen = set()
         for source in sources:
-            if not isinstance(source, dict):
-                raise ValueError("Each source must be an object")
+            source = _object(source, "source")
             name = _text(source.get("id"), "source id", 128)
             if name in seen:
                 raise ValueError("Source ids must be distinct within a review")
@@ -384,5 +459,5 @@ def check_decision_sources(payload: Mapping[str, Any]) -> SourceCheck | None:
             count += 1
             if count > _MAX_SOURCES or size > _MAX_TOTAL_TEXT:
                 raise ValueError("Claim input exceeds the source count or text limit")
-        _check_review(check, i, sources, review)
+        _check_review(check, i, sources, review, review.get("through_end", True))
     return check

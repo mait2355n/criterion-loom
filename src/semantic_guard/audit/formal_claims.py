@@ -209,19 +209,17 @@ def audit_claim_scope_v2(
         for item in (out.get("claims") or ())
         if isinstance(item, Mapping) and item.get("state") == "uncertain"
     ]
-    # A null sign can mean withdrawal or competing votes. Only opposing
-    # current votes for the same subject, actor and version conflict.
-    conflicts = 0
+    # Interpret Lean's per-edition assessments, including subjects omitted
+    # from the caller's projection. An explicit hold is a valid reading.
+    conflicts = disputes = partial = 0
     for rev in out.get("reviews") or ():
         if rev.get("consistent") is False:
             consistent = False
         held_items.extend(rev.get("held") or ())
-        current: dict[tuple[str, str, int], set[str]] = {}
-        for slot in rev.get("slots") or ():
-            if slot["state"] == "current":
-                key = (slot["actor"], slot["subject"], slot["version"])
-                current.setdefault(key, set()).add(slot["sign"])
-        conflicts += sum(len(signs) > 1 for signs in current.values())
+        partial += rev.get("through_end") is False
+        for row in rev.get("assessments") or ():
+            conflicts += "conflict" in row["reasons"]
+            disputes += "differentMatter" in row["reasons"]
 
     findings: list[AuditFinding] = []
     unknowns: list[UnknownItem] = []
@@ -242,30 +240,43 @@ def audit_claim_scope_v2(
                 needs_human_decision=True,
             )
         )
-    elif held_items or uncertain_claims or conflicts:
+    elif held_items or uncertain_claims or conflicts or partial:
         state = ObligationState.UNPROVED
         finality = Finality.PROVISIONAL
-        question = (
-            "Which of the opposing current decisions applies to the same subject and version?"
-            if conflicts
-            else "Which prior statement or subject is the intended target of the withdrawal/correction?"
-        )
-        unknowns.append(
-            UnknownItem(
-                unknown_id="unknown.claim-scope.conflicting-votes"
-                if conflicts
-                else "unknown.claim-scope.ambiguous-target",
-                question=question,
-                reason=f"held={len(held_items)}, uncertain={len(uncertain_claims)}, conflicts={conflicts}",
-                blocking=True,
-                owner="human",
-                related_obligation_ids=("ob.claim-scope.formal-check",),
+        questions = []
+        if partial:
+            questions.append(("partial-history", "Is the remainder of the decision history available?"))
+        if conflicts:
+            questions.append(
+                (
+                    "conflicting-votes",
+                    "Which of the opposing current decisions applies to the same subject and version?",
+                )
             )
-        )
+        if held_items or uncertain_claims:
+            questions.append(
+                (
+                    "ambiguous-target",
+                    "The ordinal and description disagree. Which decision and edition were intended?"
+                    if disputes
+                    else "Which prior statement or subject is the intended target of the withdrawal/correction?",
+                )
+            )
+        for kind, question in questions:
+            unknowns.append(
+                UnknownItem(
+                    unknown_id=f"unknown.claim-scope.{kind}",
+                    question=question,
+                    reason=f"held={len(held_items)}, uncertain={len(uncertain_claims)}, conflicts={conflicts}, partial={partial}",
+                    blocking=True,
+                    owner="human",
+                    related_obligation_ids=("ob.claim-scope.formal-check",),
+                )
+            )
         human_decisions.append(
             HumanDecisionItem(
                 decision_id="decision.claim-scope.clarify-target",
-                prompt=question,
+                prompt=" ".join(question for _, question in questions),
                 options=("clarify_target", "defer"),
                 reason="Multiple or incomplete candidates in the replayed history.",
                 blocking=True,

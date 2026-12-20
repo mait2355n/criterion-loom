@@ -45,6 +45,7 @@ CORRECTION = re.compile(
 CANCEL = re.compile(
     r"(?:撤回(?:する|した|します|しました)?|取り消(?:す|した|します|しました)|取消(?:す|した|します)?|取り下げ(?:る|た|ます|ました)|白紙に戻(?:す|した|します))$"
 )
+CHANGE_TO = re.compile(r"(.+?)を(採用|不採用|保留)に(?:訂正|修正)(?:する|します)")
 KEEP = re.compile(
     r"(?:(?:維持|継続|踏襲)(?:する|します|した)?|変えない|変更しない|そのまま(?:にする|だ|です)?|変わらない|同じ(?:だ|です)?)$"
 )
@@ -236,8 +237,11 @@ def frame(
     ordinal=0,
     immediate=False,
     label=None,
+    target_kind=None,
 ):
     name = mentioned_speaker(raw, a) if voice in ("quotation", "other") else None
+    if subject and re.search(r"文案\s*[「『“]?" + re.escape(subject) + r"(?![A-Za-z0-9_.-])", raw):
+        target_kind = "wording"
     return {
         "source": source,
         **({"reported_by": name} if name else {}),
@@ -247,6 +251,7 @@ def frame(
         "op": op,
         "voice": voice,
         "subject": subject,
+        **({"target_kind": target_kind} if target_kind else {}),
         "sign": sign,
         "period": period,
         "version": version,
@@ -292,7 +297,7 @@ RATIFY = re.compile(
 PARTIAL = re.compile(
     r"(?:の(?:見出し|題名|表記|形式|体裁|配色|一部|挿絵|表紙|レイアウト|名前)|だけの(?:変更|修正))(?:だけ|のみ)?(?:は|を|が)"
 )
-REFRAIN = re.compile(r"(?:撤回し|取り消さ|取り下げ|変更し)(?:ない|ません|なかった)$")
+REFRAIN = re.compile(r"(?:撤回し|取り消さ|取り下げ|変更し|保留し|訂正し|修正し)(?:ない|ません|なかった)$")
 FUTURE = re.compile(r"^(?:明日|次回|来週|来月|将来)|のは(?:次回|明日|来週|来月)(?:だ|です)$")
 
 
@@ -479,6 +484,8 @@ def _read_speaker(clauses):
 
         def emit(op, *args, location=(source, left, right, raw), when=period, **kwargs):
             kwargs.setdefault("period", when)
+            if op in ("adopt", "exclude") and result and result[-1]["op"] == "quote":
+                kwargs.setdefault("target_kind", result[-1].get("target_kind"))
             result.append(frame(*location, op, *args, **kwargs))
 
         def unresolved(refs=ids, add=emit):
@@ -511,9 +518,6 @@ def _read_speaker(clauses):
             # Keep the old exclusion and the changed member distinct.
             emit("retarget", shift[1], "exclude", version=version)
             continue
-        if result and (pending := SET_ASIDE.fullmatch(phrase)):
-            emit("suspend", pending[1], version=version)
-            continue
         if (
             focus
             and not focus[0]
@@ -533,7 +537,7 @@ def _read_speaker(clauses):
         if result and result[-1]["op"] == "preface":
             emit("report", voice="other")
             continue
-        if SELF_CONFIRMATION.fullmatch(s) and result and result[-1]["op"] == "vote":
+        if SELF_CONFIRMATION.fullmatch(s) and result and result[-1]["op"] in ("vote", "suspend"):
             emit("aside")
             continue
         if re.match(
@@ -542,7 +546,7 @@ def _read_speaker(clauses):
         ):
             if (
                 result
-                and result[-1]["op"] == "vote"
+                and result[-1]["op"] in ("vote", "suspend")
                 and (len(result) < 2 or not _same_occurrence(result[-1], result[-2]))
             ):
                 emit("reattribute", result[-1]["subject"])
@@ -574,7 +578,7 @@ def _read_speaker(clauses):
                     emit("hold")
                 continue
         if CHANGE_MIND.fullmatch(s) and result:
-            if waiting or result[-1]["op"] not in ("vote", "decide", "revise", "adopt"):
+            if waiting or result[-1]["op"] not in ("vote", "decide", "revise", "adopt", "suspend"):
                 emit("hold")
             else:
                 waiting = True
@@ -593,7 +597,7 @@ def _read_speaker(clauses):
         ):
             if (
                 result
-                and result[-1]["op"] == "vote"
+                and result[-1]["op"] in ("vote", "suspend")
                 and (len(result) < 2 or not _same_occurrence(result[-1], result[-2]))
             ):
                 emit("reattribute", result[-1]["subject"])
@@ -811,8 +815,39 @@ def _read_speaker(clauses):
             phrase,
         )
         if restart:
-            emit("cancel", restart[1], "exclude" if restart[2] == "不採用" else "support", version=version)
-            emit("decide", restart[1], "exclude" if restart[3] == "不採用" else "support", version=version)
+            emit(
+                "cancel",
+                restart[1],
+                "exclude" if restart[2] == "不採用" else "support",
+                version=version,
+                label=purpose,
+            )
+            emit(
+                "decide",
+                restart[1],
+                "exclude" if restart[3] == "不採用" else "support",
+                version=version,
+                label=purpose,
+            )
+            continue
+        # The choice after を is the new stance. Never use it as a
+        # description of the old vote, or silently drop a prior polarity.
+        if change := CHANGE_TO.fullmatch(phrase):
+            link = target(change[1])
+            if link and (link[0] or link[1]) and not link[2] and not change[1].startswith(("前者", "後者")):
+                new_sign = {"採用": "support", "不採用": "exclude", "保留": "hold"}[change[2]]
+                emit(
+                    "revise",
+                    link[0],
+                    new_sign,
+                    ordinal=link[1],
+                    version=version,
+                    period=period,
+                    label=purpose,
+                )
+            else:
+                unresolved()
+            waiting = False
             continue
         marker = CORRECTION.match(phrase)
         if marker:
@@ -867,34 +902,48 @@ def _read_speaker(clauses):
             else:
                 emit("hold")
             continue
+        if pending := SET_ASIDE.fullmatch(phrase):
+            if period == "past" or phrase.endswith("なかった"):
+                emit("mention", pending[1], voice="past", version=version, period="past")
+            else:
+                emit("suspend", pending[1], version=version, label=purpose)
+            continue
         if pending := re.fullmatch(
             r"(?:"
             + PROPOSAL
             + r")?("
             + IDENTIFIER
-            + r")(?:の採否|について|の件)?(?:は|を|も)?(?:今は|一度|いったん)?(?:保留(?:だ|にする|にした|する|に戻す)?|未定(?:だ)?|未決(?:だ)?)",
+            + r")(?:案)?(?:の採否|について|の件)?(?:は|を|も)?(?:今は|一度|いったん)?(?:保留(?:だ|にする|にした|する|に戻す)?|未定(?:だ)?|未決(?:だ)?)",
             phrase,
         ):
-            emit("suspend", pending[1], version=version)
+            if period == "past":
+                emit("mention", pending[1], voice="past", version=version, period="past")
+            elif revise and "保留" in phrase:
+                emit("revise", pending[1], "hold", version=version, label=purpose)
+            else:
+                emit("suspend", pending[1], version=version, label=purpose)
             continue
         if (
             revise
             and result
             and result[-1]["op"] == "marker"
             and len(result) >= 2
-            and re.fullmatch(r"(?:採る|採らない|採用|不採用)(?:にする|とする|する|と決めた)?", phrase)
+            and re.fullmatch(r"(?:採る|採らない|採用|不採用|保留)(?:にする|とする|する|と決めた)?", phrase)
         ):
             previous = result[-2]
             if (
-                previous["op"] in ("vote", "decide", "revise")
+                previous["op"] in ("vote", "decide", "revise", "suspend")
                 and previous["subject"]
                 and not (len(result) > 2 and _same_occurrence(result[-3], previous))
             ):
+                new_sign = "exclude" if phrase.startswith(("採らない", "不採用")) else "support"
                 emit(
                     "revise",
                     previous["subject"],
-                    "exclude" if phrase.startswith(("採らない", "不採用")) else "support",
+                    "hold" if phrase.startswith("保留") else new_sign,
                     version=previous["version"],
+                    target_kind=previous.get("target_kind"),
+                    label=previous.get("label"),
                 )
             else:
                 emit("hold")
@@ -1028,7 +1077,16 @@ def _read_speaker(clauses):
             if immediate and len(result) > 1 and _same_occurrence(result[-2], result[-1]):
                 emit("hold")
             else:
-                emit(op, sub, sign, ordinal=n, version=version, period=period, immediate=immediate)
+                emit(
+                    op,
+                    sub,
+                    sign,
+                    ordinal=n,
+                    version=version,
+                    period=period,
+                    immediate=immediate,
+                    label=purpose,
+                )
             acted = True
             break
         if acted:

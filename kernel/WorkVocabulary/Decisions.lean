@@ -82,6 +82,20 @@ instance (owner : Actor) (e : DecisionEvent) : Decidable (authorized owner e) :=
   unfold authorized
   infer_instance
 
+/-- Resolve the reference before comparing its description. This part of the
+    check also applies to a proposed reading without an authenticated owner. -/
+def priorIssues {α : Type} (requested : Bool) (linked : List α)
+    (sameMatter : α → Bool) (inactive : Bool) : List ReviewIssue :=
+  (if requested && linked.isEmpty then [.missingPrior] else []) ++
+  (if linked.length > 1 then [.ambiguousPrior] else []) ++
+  (if linked.any (fun x => !sameMatter x) then [.differentMatter] else []) ++
+  (if inactive then [.inactivePrior] else [])
+
+/-- A disputed reference implicates both descriptions, even when they disagree. -/
+def affectedBy {α : Type} [DecidableEq α] (issues : List ReviewIssue)
+    (described linked : List α) : List α :=
+  if issues.isEmpty then [] else (described ++ linked).eraseDups
+
 /-- 同じ行の複数の不備を調べ、先に見つけた不備で残りの作用先を隠さない。 -/
 def diagnose (owner : Actor) (r : Review owner) (e : DecisionEvent) : List ReviewIssue × List Matter :=
   if authorized owner e then
@@ -103,12 +117,8 @@ def diagnose (owner : Actor) (r : Review owner) (e : DecisionEvent) : List Revie
       (if !duplicates.isEmpty then [.duplicateId] else []) ++
       (if !clashes.isEmpty then [.sourceCollision] else []) ++
       (if history.any (fun x => decide (x.event.time > e.time)) then [.outOfOrder] else []) ++
-      (if e.act.priorId.isSome && linked.isEmpty then [.missingPrior] else []) ++
-      (if linked.length > 1 then [.ambiguousPrior] else []) ++
-      (if linked.any (fun x => decide (x.event.matter ≠ e.matter)) then [.differentMatter] else []) ++
-      (if expired then [.inactivePrior] else [])
-    let affected := (e.matter :: (duplicates ++ linked ++ clashes).map (·.event.matter)).eraseDups
-    ⟨found, if found.isEmpty then [] else affected⟩
+      priorIssues e.act.priorId.isSome linked (fun x => decide (x.event.matter = e.matter)) expired
+    ⟨found, affectedBy found [e.matter] ((duplicates ++ linked ++ clashes).map (·.event.matter))⟩
   else if owner.kind = .person ∧ e.author = owner then ⟨[.notDirect], []⟩
   else ⟨[.notOwner], []⟩
 
@@ -152,19 +162,23 @@ def effective {owner : Actor} (r : Review owner) (m : Matter) : List DecisionEve
 def records (xs : List DecisionEvent) (s : Stance) : Bool :=
   xs.any fun e => decide (e.act.position = some s)
 
-/-- 両方向の判断があれば対立と表示し、保留を含む行は effective にすべて残す。 -/
-def verdict {owner : Actor} (r : Review owner) (coverage : Coverage) (m : Matter) : Verdict :=
-  let xs := r.effective m
+/-- Shared policy for one matter. The caller supplies the scope of the
+    history and the evidence for each stance, never a default identity. -/
+def resolve (coverage : Coverage) (disputed : Bool) (has : Stance → Bool) : Verdict :=
   if coverage = .partialHistory then .unconfirmed
-  else if !(r.issues m).isEmpty then .held
-  else if records xs .accept && records xs .reject then .conflict
-  else if records xs .hold then .held
-  else if records xs .accept then .accepted
-  else if records xs .reject then .rejected
+  else if disputed then .held
+  else if has .accept && has .reject then .conflict
+  else if has .hold then .held
+  else if has .accept then .accepted
+  else if has .reject then .rejected
   else .unknown
 
+/-- 両方向の判断があれば対立と表示し、保留を含む行は effective にすべて残す。 -/
+def verdict {owner : Actor} (r : Review owner) (coverage : Coverage) (m : Matter) : Verdict :=
+  resolve coverage (!(r.issues m).isEmpty) (records (r.effective m))
+
 theorem incomplete {owner : Actor} (r : Review owner) (m : Matter) :
-    r.verdict .partialHistory m = .unconfirmed := by simp [verdict]
+    r.verdict .partialHistory m = .unconfirmed := by simp [verdict,resolve]
 
 theorem step_appends (owner : Actor) (r : Review owner) (e : DecisionEvent) :
     (step owner r e).trail.map (·.event) = r.trail.map (·.event) ++ [e] := by
@@ -217,8 +231,7 @@ theorem rejected_has_basis {owner : Actor} (r : Review owner) (c : Coverage) (m 
     (h : r.verdict c m = .rejected) :
     ∃ e ∈ r.live, e.matter = m ∧ e.act.position = some .reject := by
   have present : records (r.effective m) .reject = true := by
-    unfold verdict at h
-    dsimp only at h
+    unfold verdict resolve at h
     split at h <;> try contradiction
     repeat' first | contradiction | split at h
     assumption
@@ -230,8 +243,7 @@ theorem accepted_has_basis {owner : Actor} (r : Review owner) (c : Coverage) (m 
     (h : r.verdict c m = .accepted) :
     ∃ e ∈ r.live, e.matter = m ∧ e.act.position = some .accept := by
   have present : records (r.effective m) .accept = true := by
-    unfold verdict at h
-    dsimp only at h
+    unfold verdict resolve at h
     repeat' first | contradiction | split at h
     assumption
   obtain ⟨e,hm,ha⟩ := (records_iff _ _).mp present
@@ -292,7 +304,7 @@ theorem problems_hold {owner : Actor} (r : Review owner) (m : Matter) (x : Recei
     cases h : r.issues m with
     | nil => simp [h] at hm
     | cons => rfl
-  simp [verdict,notEmpty]
+  simp [verdict,resolve,notEmpty]
 
 theorem accepted_is_direct (owner : Actor) (events : List DecisionEvent) (c : Coverage) (m : Matter)
     (h : (replay owner events).verdict c m = .accepted) :

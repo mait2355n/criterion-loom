@@ -67,8 +67,38 @@ MCP の `audit_claims` には次の引数を渡す。
 | `nlp_signal` | `metadata.reviews[0].frames` | 日本語の解析規則が二つの採用と一つの撤回を拾う。最後の `ordinal` は `2`。 |
 | `formal_lean` | `metadata.kernel_output.reviews[0]` | その読み方で履歴をたどると、`slots` で `p` が `current`、`q` が `withdrawn` になる。 |
 
-`decisions` で `q` の `sign` は `null` になる。この値だけでは撤回か判断保留か分からない。
-`slots` と `held` を併せて読む。支持を撤回しても、反対に転じたとは限らない。
+`decisions` で `q` の `sign` は `null` になる。`assessments` では `verdict="unknown"`、`reasons=["withdrawn"]` となる。
+採用を撤回しただけで、不採用の判断は生じない。
+
+### 番号と案名が食い違うとき
+
+```sh
+uv run --locked semantic-guard claims --kind claim_scope --text '提案pを採る。提案qを採る。提案rを採る。二つ目の提案pを撤回する。'
+```
+
+「二つ目」は q、案名は p を指す。原文にこの食い違いがあるので結果は `warn` になる。
+`metadata.kernel_output.reviews[0]` の `links[3].basis` に両方の参照先が残り、どの採用も取り消されない。
+原文の「二つ目」は判断を1から数える。`basis` の番号は、引用なども含む `nlp_signal` の `metadata.reviews[0].frames` を0から数える。
+
+| 案 | `assessments[].verdict` | `reasons` | `basis` |
+| --- | --- | --- | --- |
+| p | `held` | `["differentMatter"]` | `[0, 3]` |
+| q | `held` | `["differentMatter"]` | `[1, 3]` |
+| r | `accepted` | `[]` | `[2]` |
+
+共通語彙の採否規則は、同じ話者について、案と文案（`target_kind`）、識別子（`subject`）、版（`version`）、明記された用途（`purpose`）を区別して使う。
+たとえば「文案pを採る」「表紙には提案pを採る」は、用途を限らない提案pの採用欄には移さない。版の `0` は版の指定がないことを表す。
+対象の同一性や話者の本人性、実行権限はこの検査では確定しない。
+
+| 発言や資料の状態 | 結果の読み方 |
+| --- | --- |
+| 「提案pを保留する」 | `held` と `explicit_hold`。本人が保留を表明したと読める。履歴の照合は `pass` になり得る。 |
+| 「一つ目の決定を保留に訂正する」 | 一件目の判断を保留に改める。この訂正を撤回しても訂正前の採用は復活しない。 |
+| 「やっぱり後のほうはナシで」 | `held` と `unresolved`。何を変えるか読み取れず確認が要る。 |
+| 同じ対象に採用と不採用が残る | `conflict`。両方の根拠を残す。 |
+| 資料の続きが未読 | `{"text":"提案pを採る。","through_end":false}` を渡すと `unconfirmed` になり、履歴だけが残る。注釈つきなら各 `reviews[]` に指定する。 |
+
+`through_end` を省くと、渡した本文の末尾までを対象に判定する。外部の資料がすべて揃っているかは別途確認する。
 
 ### 原文と注釈を照合する
 
@@ -90,7 +120,7 @@ uv run --locked semantic-guard claims --kind claim_scope --file skills/semantic-
 最初の例では `nlp_signal` の `metadata.issues` に `field="ordinal"`、`expected=2`、`supplied=1` が残る。
 `start=14`、`stop=26` は原文の三文目に当たる。文字位置は Unicode の符号位置を 0 から数え、末尾の `stop` は含めない。
 
-この読み取りは `p` や `plan-2` のような英数字の識別子を使った日本語の採否表現に対応する。単純な採否と番号指定の撤回だけで構成された例は、別の規則でも語句を照合する。その対象は `metadata.literal_reviews` に残る。
+この読み取りは `p` や `plan-2` のような英数字の識別子を使った日本語の採否表現に対応する。単純な採否・保留・撤回・訂正は、別の規則でも語句を照合する。全体をこの規則で照合できた履歴の番号は `metadata.literal_reviews` に残る。
 読み方の妥当性、話者の本人性、元の記録に欠落がないかは別に確かめる。`events` 形式の履歴と `production` には従来どおり構造化した入力を渡す。
 
 ### 出所の重なりと転記先の漏れを調べる
