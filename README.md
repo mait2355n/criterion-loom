@@ -6,14 +6,14 @@
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-When an AI agent reports that work is complete, Criterion Loom can check whether a command actually ran and whether the recorded revision matches the code you are reviewing. It also flags ambiguous requirements and changes outside the intended scope. Each audit returns JSON with findings and supporting evidence.
+When an AI agent says the tests passed, which command ran? Was it run on the commit you are reviewing? Criterion Loom checks a completion report against execution receipts and can compare the recorded commit with the one you specify. It also flags ambiguous requirements and changes outside the intended scope. Each audit returns JSON with findings and supporting evidence.
 
 ## Install
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed, run this command to install the development version from GitHub in an isolated environment. Criterion Loom supports Python 3.11 and later. This example uses Python 3.13.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed, run this command to install Criterion Loom 2.0.0 from GitHub in an isolated environment. Criterion Loom supports Python 3.11 and later. This example uses Python 3.13.
 
 ```sh
-uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git
+uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git@v2.0.0
 ```
 
 This installs the `semantic-guard` command and the `semantic-guard-mcp` server. The first example works without Lean, Japanese dictionaries, an LLM account or a separate repository checkout.
@@ -36,7 +36,11 @@ The record is deliberately missing. Look for these fields in the output.
 | `findings` | List of findings | Explains what is missing, including the required execution receipt. |
 | `acceptance.status` | `pending` | A person makes the acceptance decision. |
 
-The command returns exit code `0` when it produces the audit by default. Add `--fail-on block` to return `3` when the disposition is `block`.
+By default the command exits with `0` when it produces an audit, even for `block`. Add `--fail-on block` to return `3` when the disposition is `block`.
+
+Compare this with [the example that includes a receipt](docs/getting-started.md#record-a-command). Other missing evidence can still block a report.
+
+A `pass` means the selected rules found no blocking condition. Interpretation of the input, the truth of a claim and human acceptance remain separate questions.
 
 ## Choose a task
 
@@ -55,12 +59,14 @@ An unresolved direction has a reason in `unknowns`. Where a clause can be locate
 
 ## Update or remove
 
-For the installation above, use `uv tool upgrade semantic-guard` to update or `uv tool uninstall semantic-guard` to remove it. If installation files appear to be missing, `semantic-guard verify` checks the schemas, Lean source layout and all eight vocabulary modules against the bundled lock file. You can use the application without running a regression suite.
+The [install command](#install) pins the installation to `@v2.0.0`. To switch versions, choose a tag from [Releases](https://github.com/mait2355n/criterion-loom/releases), replace the tag after `@` in the install command and add `--reinstall` to `uv tool install`. If you use [optional features](docs/getting-started.md#optional-features), keep those extras in the command.
+
+Check the installed version with `semantic-guard --version`. To remove the tool, run `uv tool uninstall semantic-guard`.
+
+If installation files appear to be missing, `semantic-guard verify` checks the schemas and Lean source layout, then compares all eight vocabulary modules with the bundled lock file. You can use the application without running a regression suite.
 
 ## Further reading
 
 Criterion Loom bundles the eight [Work Vocabulary](https://github.com/mait2355n/work-vocabulary) modules it uses. See the [pinned revision](work-vocabulary.lock.json), [contributor guide](CONTRIBUTING.md) and [migration notes](docs/v2-migration-and-preserved-principles.md).
-
-A `pass` means the selected rules found no blocking condition. Interpretation of the input, the truth of a claim and human acceptance remain separate questions.
 
 [Support](SUPPORT.md) · [Security](SECURITY.md) · [MIT License](LICENSE)
