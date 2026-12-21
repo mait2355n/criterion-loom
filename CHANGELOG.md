@@ -4,17 +4,28 @@ All notable repository and public-contract changes are recorded here. Package ve
 
 ## [Unreleased]
 
-### Criterion Loom 2.0.0.dev0
+## [2.0.0] - 2026-12-21
+
+### Upgrading from v1
+
+- Use the `semantic-guard` CLI and the eight tools on `semantic-guard-mcp`. The separate workflow and candidate entry points from development builds are gone. Update client registrations and command lines using the [v2 interface](PUBLIC-SNAPSHOT.md) and [migration notes](docs/v2-migration-and-preserved-principles.md).
+- Update consumers to read the [v2 audit envelope](schemas/v2/). Audits can cite command receipts, Git observations and Lean results. A passing audit still leaves acceptance to a person.
+- Use `semantic-guard exec` to record a command and `semantic-guard completion --text "The task is complete." --receipt FILE --require-receipt` to check a report against that record. Use `--expected-sha` to check the commit.
+
+### Reviews, Japanese input and verification
 
 - Background review now requires an explicit JSON boolean `execute=true` with `action="start"`. Update callers that previously omitted this flag. Use `plan` for a local preview.
 - Check all eight installed Work Vocabulary modules against the bundled lock during `verify`.
 - Report invalid production fields before calling Lean. Distinguish an unavailable kernel from execution or response errors.
 - Separate Japanese decision rules for speaker context and actions while preserving clause order, offsets and summary selection.
-
 - Check Japanese decision histories against their original text. Preserve the original locations of unresolved directions and distinguish proposals, editions and purposes.
 - Share Python decision and direction rules. Bundle the selected Work Vocabulary modules and the record of their source revision.
 - Keep `semantic-guard verify` for installation checks. Regression suites, fixture data and calibration now live in [repository-tests](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom). The former `--fixtures` and `--metamorphic` flags return exit code 2 with a migration link. The development helpers `semantic_guard_workflow.evaluation` and `semantic_guard_workflow.metamorphic` have moved there too.
 - Add installation guides for [English](docs/getting-started.md) and [Japanese](docs/local-integration.md) readers.
+
+## Development history before 2.0.0
+
+The following entries document intermediate builds between 1.1.0 and 2.0.0. See [the v2 interface](PUBLIC-SNAPSHOT.md) for the commands and tools available in v2.
 
 ### Integration development version: 1.2.0.dev0
 

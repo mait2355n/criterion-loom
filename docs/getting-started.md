@@ -17,6 +17,8 @@ Look in `obligations` for `ob.completion.observed-execution`. With a successful,
 
 The command after `--` actually runs. Choose a command you trust. Receipts can contain paths, arguments and excerpts of output. Inspect them before sharing.
 
+For a command run in a Git repository, pass the full commit ID you want to check to `completion` with `--expected-sha`. If the receipt's `git_head_sha` differs, the audit returns `block`. A matching commit alone cannot tell you which uncommitted changes were present during the check.
+
 ## Inspect a proposed change
 
 Use `spec` for a requirement, `plan` for a proposed implementation and `change` in a Git repository for the working diff. Replace the example paths with the files and directories you intend to review.
@@ -45,7 +47,7 @@ The first example returns `warn` and locates the clause in `findings[].spans`. T
 Choose the extras you need when installing. For Japanese morphology, use this in place of the basic install command.
 
 ```sh
-uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git"
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v2.0.0"
 ```
 
 Use `semantic-guard[nlp-ja,nlp-ja-dependency]` in that command for dependency parsing as well. For an existing uv tool installation, add `--reinstall` when switching extras. To try these features without changing the installed tool, run `uv run --locked --extra nlp-ja semantic-guard` followed by the same arguments in a checkout of this repository.

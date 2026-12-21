@@ -12,21 +12,21 @@ the repository is not authority. Links to Japanese-language detail are marked
 | If you want to… | Start with | Then read |
 | --- | --- | --- |
 | Understand the project in a few minutes | [Project overview](../README.md) | [Current public surface](../PUBLIC-SNAPSHOT.md) |
-| Run the CLI or MCP server | [Quick start](../README.md#quick-start) | [Using the CLI and MCP](getting-started.md) |
+| Try a command | [Quick start](../README.md#quick-start) | [Using the CLI and MCP](getting-started.md) |
 | Review an earlier v1 requirement record | [Requirement example](operations.md#要求関係入力契約) (Japanese) | [Analysis flow](operations.md#解析の流れ) (Japanese) and [CLI/result states](operations.md#終了コードと監査状態) (Japanese) |
 | Integrate an agent through MCP or the companion skill | [Client registration](../skills/semantic-implementation/references/mcp-contract.md#client-registration) | [MCP inputs and outputs](../skills/semantic-implementation/references/mcp-contract.md#running-audit_claims) and [per-agent setup](local-integration.md) (Japanese) |
 | Trace a correction or check the use of a claim | [Claim scope](../skills/semantic-implementation/references/claim-scope.md) | [Production review](../skills/semantic-implementation/references/production.md) and [working with explicit conditions](../skills/semantic-implementation/references/production-conditions.md) |
 | Request a separate review | [Preview the input](getting-started.md#preview-a-review) | [Start a review and retrieve its result](../skills/semantic-implementation/references/mcp-contract.md#independent-review) |
 | Check how reliably workflow rules are applied | [External regression suite](https://github.com/mait2355n/repository-tests/tree/main/criterion-loom) | [Rule catalog tests](https://github.com/mait2355n/repository-tests/blob/main/criterion-loom/workflow_tests/test_rule_catalog_consistency.py) |
 | Interpret a direction or ordering question | [Japanese input](getting-started.md#japanese-input) | [Unresolved passages and offsets](local-integration.md#方向の判定を保留した場合) (Japanese) |
-| Audit claims about maturity or evidence | [Implementation status](implementation-status.md) (Japanese) | [Evidence and audit records](#evidence-and-audit-records) |
+| Check what earlier versions implemented and tested | [Implementation status](implementation-status.md) (Japanese) | [Evidence and audit records](#evidence-and-audit-records) |
 | Contribute or report a problem | [Contributing](../CONTRIBUTING.md) | [Support](../SUPPORT.md) or [Security](../SECURITY.md) |
 | Understand the 0.1.0 break | [Migration guide](migration-v0.1.0-to-v1.0.0.md) | [Canonical promotion decision](canonical-promotion-decision.md) |
 
 ## Current reference
 
 - [Install and try a command](../README.md#install) or [connect an MCP client](getting-started.md#connect-an-mcp-client).
-- [Public interface](../PUBLIC-SNAPSHOT.md) and [v2 schemas](../schemas/v2/) describe the development version.
+- [Public interface](../PUBLIC-SNAPSHOT.md) and [v2 schemas](../schemas/v2/) describe Criterion Loom 2.0.0.
 - [Japanese guide](local-integration.md) covers decisions, source positions and worked examples.
 - [Pinned vocabulary](../work-vocabulary.lock.json) records the exact subset of [Work Vocabulary](https://github.com/mait2355n/work-vocabulary) included in the product.
 - [Origin requirement](prototypes/origin-requirement.md) and [constitution](../constitution/semantic-guard-constitution.yaml) define the project purpose and authority boundary.
@@ -111,7 +111,7 @@ role, or content digest alone.
 
 | Status | Placement or lineage | Reading rule |
 | --- | --- | --- |
-| `current` | `canonical current・11c55966-ff12-50b9-b069-7bec6ed37cc4`; the repository overview and implementation status | Describes the current canonical repository boundary. A current document is not by itself field-validity or human-acceptance evidence. |
+| `current` | `canonical current・11c55966-ff12-50b9-b069-7bec6ed37cc4`; the repository overview and public interface | Describes the current canonical repository boundary. A current document is not by itself field-validity or human-acceptance evidence. |
 | `reference` | `direction-binding public slice・245dad95-accf-581c-8b0a-ae1c1f557de4`; `direction-binding-audit.md` and the undated contract/design guides | Explains intended meaning and constraints. Machine schemas and verified behavior outrank explanatory prose. |
 | `evidence` | Date- and subject-bound records in `docs/audits/` and the external v1 archive | Supports only the recorded subject, source digest, environment, and observation time. It does not automatically describe the current tree. |
 | `archive` | `publication-repaired legacy archive・3fd59352-b0d9-58f6-8279-9309c8960631`; predecessor and superseded historical material | Preserved for history or explicit comparison. The historical Git anchor retains the original bytes; the readable archive includes disclosed publication repairs. It is never a transparent current fallback or truth oracle. |

@@ -2,7 +2,7 @@
 
 ## Start here
 
-For the GitHub development version, follow the [installation guide](README.md#install) or [日本語の導入手順](README.ja.md#インストール). Run these commands in the same environment as the affected client.
+For Criterion Loom v2, follow the [installation guide](README.md#install) or [日本語の導入手順](README.ja.md#インストール). Run these commands in the same environment as the affected client.
 
 ```sh
 semantic-guard --version

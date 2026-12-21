@@ -17,7 +17,7 @@ Git と uv を用意し、[インストール手順](../README.ja.md#インス�
 日本語の形態素解析を使う場合は、通常のインストールの代わりに次を実行する。
 
 ```sh
-uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git"
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v2.0.0"
 ```
 
 係り受け解析も使う場合は `[nlp-ja,nlp-ja-dependency]` に替える。すでに uv で導入したツールの構成を変更するときは `uv tool install` に `--reinstall` を加える。判断履歴の形式検査には Lean 4.36.0 と付属の Lake を用意する。
@@ -27,7 +27,7 @@ uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/m
 スキルや入力例をまとめて使う場合は、このリポジトリだけを取得する。
 
 ```sh
-git clone https://github.com/mait2355n/criterion-loom.git
+git clone --branch v2.0.0 https://github.com/mait2355n/criterion-loom.git
 cd criterion-loom
 uv sync --locked --python 3.13
 uv run --locked semantic-guard --version
@@ -70,6 +70,8 @@ semantic-guard completion --text "導入した版を確認した。" --receipt r
 `obligations` から `ob.completion.observed-execution` を探す。有効な成功記録があると `state` は `satisfied` になる。実行の裏付けがあっても、どの版が必要だったかなど報告の内容に不足があれば全体の判定は `block` になり得る。
 
 `--` に続くコマンドは実際に実行される。記録には作業場所、引数、出力の抜粋が入るため、外部に渡す前に内容を確認する。
+
+Git リポジトリで実行したコマンドの記録なら、`completion` に `--expected-sha` を付けて、照合したいコミットのハッシュ値を省略せずに指定できる。記録の `git_head_sha` と一致しなければ、判定は `block` になる。コミットが同じでも、実行時に未コミットの変更があると、どの変更を含めて検査したかは確定できない。
 
 ### 方向の指定を比べる
 
@@ -251,8 +253,6 @@ uv run --locked semantic-guard claims --kind invalidation --text '{"edges":[["sp
 `governance.invalidated_targets` に `spec`、`plan`、`diff` が含まれる。
 Lean が使えない場合も Python が依存先を列挙する。そのとき `ob.invalidation.formal-proof` は `unproved` となる。
 
-<a id="mcp"></a>
-
 <a id="review"></a>
 
 ### 査読を依頼する前に
@@ -277,6 +277,8 @@ semantic-guard review --action plan --file review-input.json
 MCP の `independent_review` では、下見に `action="plan"` を使う。非同期で実行するときは `action="start"` と `execute=true` を一緒に渡す。以前の呼び出しで `start` だけを指定していた場合は、送信してよい依頼だけに `execute` を加える。
 
 `execute` を省くか `false` にすると、`state="input_error"`、`job_id=null` が返り、ジョブは作成されない。値には JSON の真偽値を使う。起動したら[同じサーバーから結果を取得する](../skills/semantic-implementation/references/mcp-contract.md#independent-review)。返答は `authority="candidate_only"` の助言として扱う。
+
+<a id="mcp"></a>
 
 ## 3. エージェント別の MCP・Skill 接続
 

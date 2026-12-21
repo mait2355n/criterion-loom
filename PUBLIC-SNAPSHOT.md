@@ -1,8 +1,8 @@
-# Criterion Loom 2.0.0.dev0
+# Criterion Loom 2.0.0
 
 [Install and try the CLI](README.md) · [日本語](README.ja.md) · [Using the tools](docs/getting-started.md)
 
-This describes the development version in [mait2355n/criterion-loom](https://github.com/mait2355n/criterion-loom) (repository ID `1270877024`). The package name is `semantic-guard`. A source version identifies the interface described here. It does not establish that a release was published or an installation was upgraded.
+This page describes the v2.0.0 interface in [mait2355n/criterion-loom](https://github.com/mait2355n/criterion-loom) (repository ID `1270877024`). The package name is `semantic-guard`. Check the [GitHub releases](https://github.com/mait2355n/criterion-loom/releases) for published versions and `semantic-guard --version` for the version installed locally.
 
 ## Commands
 
