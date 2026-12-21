@@ -26,6 +26,7 @@ body:
       label: Affected surface
       description: Choose a broad public surface without identifying a private target or system.
       options:
+        - semantic-guard 2.x package or Python API
         - semantic-guard 1.x package or Python API
         - CLI or MCP
         - Repository, CI, or documentation

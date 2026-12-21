@@ -22,8 +22,8 @@ body:
     id: version
     attributes:
       label: Version and surface
-      description: State the semantic-guard version and whether this is canonical v1 or the archived 0.1.0 runtime.
-      placeholder: "semantic-guard 1.1.0 / audit-direction-binding"
+      description: Give the output of semantic-guard --version and the command or MCP tool you used. Identify any archived runtime separately.
+      placeholder: "semantic-guard 2.0.0 / completion"
     validations:
       required: true
   - type: textarea

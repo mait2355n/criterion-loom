@@ -1,8 +1,10 @@
 # Security Policy
 
-## Supported line
+## Affected versions
 
-Security fixes are considered for the canonical `1.x` line. The publication-repaired `legacy/semantic-guard-v0.1.0/` archive is retained for historical and explicit compatibility use and does not receive routine fixes. Its manifest identifies the original Git anchor and the disclosed publication repair.
+For Criterion Loom `2.x`, use the reporting process below. In a private report, include the output of `semantic-guard --version` and identify the affected [CLI command or MCP tool](PUBLIC-SNAPSHOT.md).
+
+Security fixes are considered for the `1.x` line. The [0.1.0 archive](https://github.com/mait2355n/criterion-loom/tree/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/legacy/semantic-guard-v0.1.0/) is retained for historical and explicit compatibility use and does not receive routine fixes. Its manifest identifies the original Git anchor and the disclosed publication repair.
 
 ## Reporting a vulnerability
 
@@ -30,8 +32,8 @@ No response-time or remediation-time service level is promised. A report is evid
 
 ## Security boundary
 
-`semantic-guard` is not a vulnerability scanner, malware sandbox, identity verifier, signature service, or security certification system. Its `secure-operation` contract checks the internal consistency of supplied operation records within a declared boundary; it does not verify external identity, trusted time, cryptographic signatures, or real-world action authenticity.
+`semantic-guard` is not a vulnerability scanner, malware sandbox, identity verifier, signature service, or security certification system. An audit does not verify external identity, trusted time, cryptographic signatures or real-world action authenticity.
 
-MCP legacy shadow comparison is disabled unless an operator explicitly enables it and supplies a controlled external legacy root. Tool callers must not be allowed to choose arbitrary executables or filesystem roots.
+The v2 CLI and MCP server do not expose the earlier `secure-operation` checks or legacy shadow comparison. When configuring [MCP tools](skills/semantic-implementation/references/mcp-contract.md), keep the permitted working directories narrow. Tool callers must not be allowed to choose arbitrary executables or filesystem roots.
 
 Run package verification only against trusted local wheels. Installing or importing a wheel executes package code; the verifier is not an operating-system sandbox.
