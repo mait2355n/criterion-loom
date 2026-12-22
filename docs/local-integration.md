@@ -17,7 +17,7 @@ Git と uv を用意し、[インストール手順](../README.ja.md#インス�
 日本語の形態素解析を使う場合は、通常のインストールの代わりに次を実行する。
 
 ```sh
-uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v2.0.0"
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v3.0.0"
 ```
 
 係り受け解析も使う場合は `[nlp-ja,nlp-ja-dependency]` に替える。すでに uv で導入したツールの構成を変更するときは `uv tool install` に `--reinstall` を加える。判断履歴の形式検査には Lean 4.36.0 と付属の Lake を用意する。
@@ -27,7 +27,7 @@ uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/m
 スキルや入力例をまとめて使う場合は、このリポジトリだけを取得する。
 
 ```sh
-git clone --branch v2.0.0 https://github.com/mait2355n/criterion-loom.git
+git clone --branch v3.0.0 https://github.com/mait2355n/criterion-loom.git
 cd criterion-loom
 uv sync --locked --python 3.13
 uv run --locked semantic-guard --version

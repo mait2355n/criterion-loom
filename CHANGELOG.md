@@ -4,6 +4,18 @@ All notable repository and public-contract changes are recorded here. Package ve
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-23
+
+### Compare conditions and evidence
+
+- Use [`semantic_guard.advisory`](docs/advisory-evidence.md) to compare explicit Boolean conditions in both directions. Keep an unwritten requirement separate from a condition that no input satisfies. Inspect the original production audit alongside the individual comparisons.
+- Assess one claim at a time. Discard evidence tied to a different claim or edition, require direct evidence for deduction premises, and surface shared sources and conflicting observations.
+- Compare a quoted count of missing archived submissions with the associated execution receipt while retaining the original completion audit.
+
+### Upgrading from v2
+
+The package version changes to 3.0.0. Existing CLI commands, the eight MCP tools and v2 schemas remain compatible. Recreate version-bound results with the new producer when an exact version is required. Keep the original records for their original revision. The Python comparisons are opt-in and require an explicit interpretation of the source.
+
 ## [2.0.0] - 2026-12-21
 
 ### Upgrading from v1

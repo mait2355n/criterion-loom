@@ -1,4 +1,4 @@
-"""Criterion Loom (semantic-guard) v2 unified audit engine (lazy-loaded exports)."""
+"""Criterion Loom (semantic-guard) unified audit engine (lazy-loaded exports)."""
 
 from __future__ import annotations
 

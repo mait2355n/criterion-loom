@@ -2,7 +2,7 @@
 
 ## Affected versions
 
-For Criterion Loom `2.x`, use the reporting process below. In a private report, include the output of `semantic-guard --version` and identify the affected [CLI command or MCP tool](PUBLIC-SNAPSHOT.md).
+For Criterion Loom `3.x` and `2.x`, use the reporting process below. In a private report, include the output of `semantic-guard --version` and identify the affected [CLI command or MCP tool](PUBLIC-SNAPSHOT.md).
 
 Security fixes are considered for the `1.x` line. The [0.1.0 archive](https://github.com/mait2355n/criterion-loom/tree/3eb82ff54ac0015706d13cbfd722a10bfe8a0ffb/legacy/semantic-guard-v0.1.0/) is retained for historical and explicit compatibility use and does not receive routine fixes. Its manifest identifies the original Git anchor and the disclosed publication repair.
 

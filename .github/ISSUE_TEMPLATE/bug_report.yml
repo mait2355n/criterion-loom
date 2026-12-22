@@ -23,7 +23,7 @@ body:
     attributes:
       label: Version and surface
       description: Give the output of semantic-guard --version and the command or MCP tool you used. Identify any archived runtime separately.
-      placeholder: "semantic-guard 2.0.0 / completion"
+      placeholder: "semantic-guard 3.0.0 / completion"
     validations:
       required: true
   - type: textarea

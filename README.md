@@ -8,12 +8,14 @@
 
 When an AI agent says the tests passed, which command ran? Was it run on the commit you are reviewing? Criterion Loom checks a completion report against execution receipts and can compare the recorded commit with the one you specify. It also flags ambiguous requirements and changes outside the intended scope. Each audit returns JSON with findings and supporting evidence.
 
+In 3.0.0, the [Python comparison helpers](docs/advisory-evidence.md) show which combinations a proposed rule admits or excludes relative to a requirement. You supply the conditions. The CLI, eight MCP tools and v2 audit records keep their existing behavior.
+
 ## Install
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed, run this command to install Criterion Loom 2.0.0 from GitHub in an isolated environment. Criterion Loom supports Python 3.11 and later. This example uses Python 3.13.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed, run this command to install Criterion Loom 3.0.0 from GitHub in an isolated environment. Criterion Loom supports Python 3.11 and later. This example uses Python 3.13.
 
 ```sh
-uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git@v2.0.0
+uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git@v3.0.0
 ```
 
 This installs the `semantic-guard` command and the `semantic-guard-mcp` server. The first example works without Lean, Japanese dictionaries, an LLM account or a separate repository checkout.
@@ -59,7 +61,7 @@ An unresolved direction has a reason in `unknowns`. Where a clause can be locate
 
 ## Update or remove
 
-The [install command](#install) pins the installation to `@v2.0.0`. To switch versions, choose a tag from [Releases](https://github.com/mait2355n/criterion-loom/releases), replace the tag after `@` in the install command and add `--reinstall` to `uv tool install`. If you use [optional features](docs/getting-started.md#optional-features), keep those extras in the command.
+The [install command](#install) pins the installation to `@v3.0.0`. To switch versions, choose a tag from [Releases](https://github.com/mait2355n/criterion-loom/releases), replace the tag after `@` in the install command and add `--reinstall` to `uv tool install`. If you use [optional features](docs/getting-started.md#optional-features), keep those extras in the command.
 
 Check the installed version with `semantic-guard --version`. To remove the tool, run `uv tool uninstall semantic-guard`.
 

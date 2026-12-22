@@ -2,9 +2,11 @@
 
 [English](README.md) · [プロジェクト概要](../README.ja.md)
 
-初めて使うときは、[Criterion Loom の導入と使い方](local-integration.md)から始めよう。バージョン 2.0.0 の設定や実行例をまとめている。
+初めて使うときは、[Criterion Loom の導入と使い方](local-integration.md)から始めよう。バージョン 3.0.0 の設定や実行例をまとめている。
 
 ここでは、現行の仕様や使い方、旧版の設計、検証当時の記録、検討中の案を分けて紹介する。英語の資料には「英語」と添えた。
+
+[Python で要求と仕様を比較し、主張ごとに根拠を確認する](advisory-evidence.md)
 
 ## 目的から選ぶ
 

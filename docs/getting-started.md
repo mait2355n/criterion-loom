@@ -47,7 +47,7 @@ The first example returns `warn` and locates the clause in `findings[].spans`. T
 Choose the extras you need when installing. For Japanese morphology, use this in place of the basic install command.
 
 ```sh
-uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v2.0.0"
+uv tool install --python 3.13 "semantic-guard[nlp-ja] @ git+https://github.com/mait2355n/criterion-loom.git@v3.0.0"
 ```
 
 Use `semantic-guard[nlp-ja,nlp-ja-dependency]` in that command for dependency parsing as well. For an existing uv tool installation, add `--reinstall` when switching extras. To try these features without changing the installed tool, run `uv run --locked --extra nlp-ja semantic-guard` followed by the same arguments in a checkout of this repository.

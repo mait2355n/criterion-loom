@@ -12,12 +12,14 @@ Criterion Loom は、AI の完了報告を実行記録と照らし合わせる�
 
 要求の曖昧な箇所や、Git の差分に含まれる予定外の変更も調べられる。指摘とその根拠は JSON で返す。
 
+3.0.0 では、[Python で要求と仕様の条件を比較](docs/advisory-evidence.md)できる。条件を式で渡すと、仕様が余分に通す場合と、要求を満たすのに退ける場合が分かる。CLI、MCP の8ツール、監査記録の形式は従来どおり。
+
 ## インストール
 
-[uv](https://docs.astral.sh/uv/getting-started/installation/) と Git を用意し、次のコマンドで Criterion Loom 2.0.0 をインストールする。Python 3.11 以上に対応している。ここでは 3.13 を使う。
+[uv](https://docs.astral.sh/uv/getting-started/installation/) と Git を用意し、次のコマンドで Criterion Loom 3.0.0 をインストールする。Python 3.11 以上に対応している。ここでは 3.13 を使う。
 
 ```sh
-uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git@v2.0.0
+uv tool install --python 3.13 git+https://github.com/mait2355n/criterion-loom.git@v3.0.0
 ```
 
 専用の環境に、端末で使う `semantic-guard` と、AI クライアントから呼び出す `semantic-guard-mcp` が入る。次の例は Lean や日本語辞書、LLM のアカウントがなくても試せる。ほかのリポジトリを取得する必要もない。
@@ -63,7 +65,7 @@ semantic-guard completion --text "作業は完了した。" --require-receipt
 
 ## 更新とアンインストール
 
-[インストール](#インストール)の例では、末尾の `@v2.0.0` で版を固定している。更新するときは、`@` の後ろを[リリース一覧](https://github.com/mait2355n/criterion-loom/releases)にある目的のタグに書き換え、`uv tool install` に `--reinstall` を加えて実行する。[追加機能](docs/local-integration.md#追加機能)を使っている場合は、更新時にも同じ機能を指定する。
+[インストール](#インストール)の例では、末尾の `@v3.0.0` で版を固定している。更新するときは、`@` の後ろを[リリース一覧](https://github.com/mait2355n/criterion-loom/releases)にある目的のタグに書き換え、`uv tool install` に `--reinstall` を加えて実行する。[追加機能](docs/local-integration.md#追加機能)を使っている場合は、更新時にも同じ機能を指定する。
 
 インストールしたバージョンは `semantic-guard --version` で確認できる。ファイルが揃っているか調べるには `semantic-guard verify` を使う。スキーマと Lean のファイル構成を点検し、同梱した[共通語彙](https://github.com/mait2355n/work-vocabulary)の 8 モジュールを[記録されたハッシュ値](work-vocabulary.lock.json)と照合する。普段使うときに開発用の試験を実行する必要はない。
 
