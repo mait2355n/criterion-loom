@@ -1,11 +1,11 @@
 ---
 name: semantic-implementation
-description: Route non-trivial development work through Criterion Loom (semantic-guard) v2 via the unified semantic-guard-mcp server (8 tools) and semantic-guard CLI. Separate facts, observed tool/git evidence, formal Lean 4 checks, NLP signals, LLM candidates, self-reports, and final human acceptance. Use for specs, Japanese direction-binding disambiguation, plans, live git diffs, execution-receipt-backed completion claims, claim/origin impact tracing, repair cycles, and human acceptance packets.
+description: Route non-trivial development work through Criterion Loom (semantic-guard) v3 via the unified semantic-guard-mcp server (8 tools) and semantic-guard CLI. Separate facts, observed tool/git evidence, formal Lean 4 checks, NLP signals, LLM candidates, self-reports, and final human acceptance. Use for specs, Japanese direction-binding disambiguation, plans, live git diffs, execution-receipt-backed completion claims, claim/origin impact tracing, repair cycles, and human acceptance packets.
 ---
 
-# Semantic Implementation (v2)
+# Semantic Implementation (v3)
 
-Criterion Loom (`semantic-guard` v2) exposes **one unified contract** (`semantic-guard-audit/v2`), **one MCP server** (`semantic-guard-mcp`, 8 tools), **one CLI** (`semantic-guard`), and **one unified Lean 4 kernel** (`kernel/`, 287 theorems across `ClaimScope`, `WorkVocabulary`, `Chain`, `Production`, and `Epistemic`).
+Criterion Loom (`semantic-guard` v3) exposes **one unified contract** (`semantic-guard-audit/v2`), **one MCP server** (`semantic-guard-mcp`, 8 tools), **one CLI** (`semantic-guard`), and **one unified Lean 4 kernel** (`kernel/`, 287 theorems across `ClaimScope`, `WorkVocabulary`, `Chain`, `Production`, and `Epistemic`).
 
 Its core rule is non-negotiable: **self-reports, LLM candidates, and NLP signals never prove observed execution or grant human acceptance.**
 
@@ -33,6 +33,7 @@ Prefer `semantic-guard-mcp` (8 tools) during agent sessions, and capture real co
    - In the Lean result, read `reviews[].assessments` by target, edition and purpose. Check `reasons` and `basis` before acting on a null sign. Distinguish an explicit hold from an unresolved reference. If the history continues beyond the supplied text, set `through_end=false` on the text input or each incomplete review.
    - For structured inputs start with the [claim history](references/claim-scope.md), [source and usage](references/production.md) or [condition](references/production-conditions.md) examples. For these checks, read `metadata.kernel_output` in the `formal_lean` evidence item even on `pass`. See [input and failure examples](references/mcp-contract.md#running-audit_claims).
    - Runs on the unified Lean 4 kernel (`formal_lean`). If Lean 4.36.0 is unavailable, `claim_scope` and `production` fail closed (`unproved` / `warn`), and `invalidation` uses a transparent Python BFS mirror while leaving `ob.invalidation.formal-proof` as `unproved`.
+   - For explicit Boolean requirements and specifications, use the optional Python helper `semantic_guard.advisory.compare_conditions(fields=..., request=..., spec=...)` in the installed v3 environment. Recheck both `weak-spec` and `lost-at-spec` against the current text and real inputs. Keep missing conditions and `Hold` unresolved. These comparisons leave the v2 audit and acceptance unchanged.
 6. **Verify repairs and downstream freshness** → `audit_repair_and_trace`
    - `mode="repair"`: compares sealed `before_envelope` and `after_envelope`. Dropping an obligation (`omitted`) or regressing a satisfied one blocks the cycle.
    - `mode="trace"`: propagates reverse-dependency invalidation across lifecycle stages and blocks stale downstream stages.

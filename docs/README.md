@@ -7,6 +7,8 @@ operating guidance, design candidates, dated evidence, and history: proximity in
 the repository is not authority. Links to Japanese-language detail are marked
 `Japanese`; this English map retains the corresponding role and claim boundary.
 
+[Compare conditions and assess evidence in Python](advisory-evidence.md) (English and Japanese)
+
 ## Choose by task
 
 | If you want to… | Start with | Then read |
@@ -26,12 +28,12 @@ the repository is not authority. Links to Japanese-language detail are marked
 ## Current reference
 
 - [Install and try a command](../README.md#install) or [connect an MCP client](getting-started.md#connect-an-mcp-client).
-- [Public interface](../PUBLIC-SNAPSHOT.md) and [v2 schemas](../schemas/v2/) describe Criterion Loom 2.0.0.
+- [Public interface](../PUBLIC-SNAPSHOT.md) and [v2 schemas](../schemas/v2/) describe Criterion Loom 3.0.0.
 - [Japanese guide](local-integration.md) covers decisions, source positions and worked examples.
 - [Pinned vocabulary](../work-vocabulary.lock.json) records the exact subset of [Work Vocabulary](https://github.com/mait2355n/work-vocabulary) included in the product.
 - [Origin requirement](prototypes/origin-requirement.md) and [constitution](../constitution/semantic-guard-constitution.yaml) define the project purpose and authority boundary.
 
-The [implementation record](implementation-status.md), [operations guide](operations.md) and [direction-binding reference](direction-binding-audit.md) cover earlier versions. Use the v2 guides above for current commands.
+The [implementation record](implementation-status.md), [operations guide](operations.md) and [direction-binding reference](direction-binding-audit.md) cover earlier versions. Use the guides above for current commands.
 
 ## Earlier contracts and assurance design
 

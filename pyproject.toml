@@ -1,7 +1,7 @@
 [project]
 name = "semantic-guard"
-version = "2.0.0"
-description = "Criterion Loom v2: unified epistemic audit engine, execution receipts, Japanese direction binding, and Lean 4 formal kernel."
+version = "3.0.0"
+description = "Criterion Loom v3 with execution receipts, condition comparisons, Japanese direction binding and a Lean 4 kernel."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
