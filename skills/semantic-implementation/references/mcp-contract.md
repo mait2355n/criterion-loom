@@ -47,6 +47,55 @@ On Windows, prefer the full path to `uv.exe` when the Codex desktop runtime does
 | `independent_review` | Isolated LLM reviewer (`action`: `plan`/`run`/`if_needed`/`start`/`status`) | Only `codex` and `claude` allowed (`command` rejected); [preview with `plan` before execution](#independent-review), always `authority="candidate_only"`; workdir restricted to `SEMANTIC_GUARD_WORKDIR_ROOTS` |
 | `acceptance_packet` | Build/validate `semantic-guard-acceptance-packet/v2` or retrieve closed v2 JSON schemas | `build` always leaves `final_human_decision.status="pending"`; `validate` enforces digest and actor/time/rationale when decided |
 
+## Separating inputs by role
+
+Suppose the request is to fix a list's sort order. An old guide limited a
+different task to documentation. The implementer later reports using a browser
+only for UI tests. Neither statement limits which files may change today.
+
+Keep the old guide in the background record with its source. Use relevant facts
+in a separate `audit_spec(mode="understand")` call. Do not forward the whole conversation
+to `context` on every call. In particular, `audit_change` checks scope against
+the **combined** `intent` and `context`. Adding a heading or quoting a sentence
+does not isolate it from that check.
+
+Use these MCP arguments for `audit_change` in a checkout where the change
+touches `src/listing.py`. Set `repo_root` to the actual allowed checkout and
+use the agreed paths for `declared_scope`.
+
+```json
+{
+  "repo_root": "/absolute/path/to/checkout",
+  "intent": "一覧の並び順を修正する。",
+  "declared_scope": ["src/listing.py", "tests/test_listing.py"]
+}
+```
+
+Send the work report separately to `audit_completion`. Add the sealed
+`receipts` and the checkout's `expected_git_head_sha` for a real run.
+The example deliberately lacks receipts, so observed execution must block.
+
+```json
+{
+  "summary": "一覧の並び順を修正した。",
+  "evidence_text": "画面試験だけに既存のブラウザーを使った。",
+  "require_receipt": true
+}
+```
+
+On the CLI use `change --intent` with a `--scope` per path and omit
+`--context`. Use `completion --text` for the summary, `--evidence-text` for
+details, `--receipt` for each execution record, `--expected-sha` for the
+verified commit and `--require-receipt` to require evidence. Both prose
+fields remain `self_report`.
+
+To check the distinction, hold the diff and paths fixed. The report above
+must leave the change findings unchanged. If the requester actually adds
+`試験だけを変更する。` (“change only tests”), include that sentence in
+`intent`, even if it arrived as a follow-up note. The same source edit should
+now trigger `diff.traceability.intent_scope_conflict`. Keep other findings
+visible and preserve both runs when correcting a misrouted input.
+
 ## Independent review
 
 Call `independent_review` with these arguments to preview a plan review. The same input works with either supported backend, `codex` or `claude`.
