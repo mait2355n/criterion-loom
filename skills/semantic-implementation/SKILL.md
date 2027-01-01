@@ -9,6 +9,16 @@ Criterion Loom (`semantic-guard` v3) exposes **one unified contract** (`semantic
 
 Its core rule is non-negotiable: **self-reports, LLM candidates, and NLP signals never prove observed execution or grant human acceptance.**
 
+## Separate inputs before each audit
+
+Split mixed messages by what each statement does. Keep the source and wording of each part.
+
+- **Requirements.** Pass the request and all adopted constraints, including later clarifications, to `audit_plan.request` and `audit_change.intent`. Set `declared_scope` from the agreed paths. If a limit might be a quotation or an active instruction, record the uncertainty and resolve it before relying on the scope check.
+- **Background.** Keep examples, prior decisions and environment notes in the task record. Use relevant facts for a separate `audit_spec(mode="understand")` check. Leave `audit_change.context` empty. Scope checks read it together with `intent`, even when the text has a heading like “Background”.
+- **Work report.** Send what happened to `audit_completion.summary` and `evidence_text`. Keep execution receipts separate. Never append a report to the request or change inputs, even during repair.
+
+See the [paired scope checks](references/mcp-contract.md#separating-inputs-by-role) for MCP and CLI usage.
+
 ## Core Workflow (MCP-First + CLI Execution Receipts)
 
 Prefer `semantic-guard-mcp` (8 tools) during agent sessions, and capture real command executions via `semantic-guard exec`:
